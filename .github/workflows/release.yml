@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/release.yml'
       - 'tools/verify-release.sh'
+      - 'companion/build.gradle.kts'
   workflow_dispatch:
     inputs:
       publish:
@@ -36,7 +37,7 @@ jobs:
       - name: Test, lint and build unsigned release
         run: gradle --no-daemon :companion:testReleaseUnitTest :companion:lintRelease :companion:assembleRelease
       - name: Upload unsigned build for gated signing job only
-        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release T700 Companion v')))
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: unsigned-release-input
@@ -44,7 +45,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release T700 Companion v')))
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15

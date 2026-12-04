@@ -303,3 +303,7 @@ BLE safety commit 923c1beb0b03d8b173c62bfa0aba0d0c41709641 passed debug run 4729
 
 ### Verified checkpoint
 Time-test commit c6c6edf723def697babac508687bb869511475b1: Actions 47297634054 completed SUCCESS, 17 annotated unit tests in source, debug build/signature/alignment/metadata/upload passed. Artifact 15821739063 debug ZIP digest d2a160b10126a284e32881e88f591327e1d6dbaf7bb33296fe35f2a0152d728d, not APK hash. No production release or hardware test. Release foundation earlier unsigned validation run 47296712015 passed; latest runtime release-mode validation required. Owner signing key/secure backup and actual watch ACK test remain human prerequisites. See TEST_MATRIX, PROTOCOL_RESEARCH, RELEASE_PROCESS. Continue other protocol groups with exact evidence; no claim of full feature parity.
+
+
+### 2026-12-04 — permanent signing setup authorized
+Owner confirmed all four signing secrets, fingerprint and backup confirmation variables are configured and the private backup retained. First release candidate v0.4.0/versionCode 5; exact runtime from last CI plus packaging/version updates. Explicit release-prefixed push on main triggers gated publication; normal pushes do not publish. PKCS12 signing type explicitly selected. Publish only after required checks and matching certificate. Physical time test and other unimplemented features remain outstanding. CI and publication pending at commit time.
