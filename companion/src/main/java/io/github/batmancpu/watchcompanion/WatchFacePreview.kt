@@ -18,7 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun WatchFacePreview(bitmap: Bitmap?, crop: FaceCrop, onCrop: (FaceCrop) -> Unit) {
+internal fun WatchFacePreview(bitmap: Bitmap?, crop: FaceCrop, width: Int, height: Int, onCrop: (FaceCrop) -> Unit) {
     val latestCrop by rememberUpdatedState(crop)
     val latestUpdate by rememberUpdatedState(onCrop)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -26,7 +26,7 @@ internal fun WatchFacePreview(bitmap: Bitmap?, crop: FaceCrop, onCrop: (FaceCrop
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(8.dp))
             Box(Modifier.width(212.dp).background(Color(0xff17191d), RoundedCornerShape(38.dp)).padding(12.dp)) {
-                Canvas(Modifier.fillMaxWidth().aspectRatio(FaceLab.PREVIEW_WIDTH.toFloat() / FaceLab.PREVIEW_HEIGHT)
+                Canvas(Modifier.fillMaxWidth().aspectRatio(width.toFloat() / height)
                     .clip(RoundedCornerShape(28.dp)).background(Color(0xff151f27))
                     .pointerInput(bitmap) {
                         if (bitmap != null) detectTransformGestures { _, pan, zoom, _ ->

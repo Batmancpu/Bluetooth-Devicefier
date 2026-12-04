@@ -1,2 +1,2 @@
-# T700 Companion v0.4.1
-Owner-confirmed time sync on LY716/V09708. Fix image selection; offline watch-shaped preview, pinch/drag/slider crop and PNG export; temporary icon, copyable diagnostics and accurate version. Preview 240x285 is a retailer estimate, not proven hardware resolution. No watch-face upload, new vendor write, OTA, reset or new permissions. Other proprietary features remain incomplete. Existing v0.4.0 installs can upgrade using the same signing identity.
+# T700 Companion v0.4.2
+Includes v0.4.1 photo picker fix, interactive crop preview, temporary app icon, one-tap diagnostic copy, and owner-confirmed time sync. New explicit read-only display metadata request for the observed firmware profile lets a valid watch response determine the crop dimensions; physical reply still needs testing. Fallback 240x285 estimated preview. No watch-face upload, firmware operations, reset, or new permissions. Same permanent signing.

@@ -55,8 +55,8 @@ class CompanionActivity : ComponentActivity() {
     private var imageLoading by mutableStateOf(false)
     private var imageGeneration = 0
     private var faceSource by mutableStateOf<FaceSource?>(null)
-    private val faceWidth = FaceLab.PREVIEW_WIDTH.toString()
-    private val faceHeight = FaceLab.PREVIEW_HEIGHT.toString()
+    private val faceWidth get() = (watch.dialWidth ?: FaceLab.PREVIEW_WIDTH).toString()
+    private val faceHeight get() = (watch.dialHeight ?: FaceLab.PREVIEW_HEIGHT).toString()
     private val appVersion by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown" }
     private var phoneClock by mutableStateOf("Not checked yet")
 
@@ -269,7 +269,8 @@ class CompanionActivity : ComponentActivity() {
             .put("crop_zoom", crop.zoom.toDouble())
             .put("crop_x", crop.x.toDouble())
             .put("crop_y", crop.y.toDouble())
-            .put("resolution_verified", false)
+            .put("resolution_verified", state.dialWidth != null && state.dialHeight != null)
+            .put("display_query_result", state.dialResult)
             .put("watch_face_upload_attempted", false)
             .put("watch_face_protocol_verified", false)
         ZipOutputStream(output).use { zip ->
@@ -285,7 +286,7 @@ class CompanionActivity : ComponentActivity() {
                 No Android Notification Listener or sensitive phone permissions are included.
                 No SMS/call/message content or metadata is accessed.
                 Temporal packet correlation does not prove proprietary command semantics.
-                Only explicit time sync can send a typed vendor command. No watch-face upload, OTA, firmware or reset.
+                Only explicit time sync and read-only display query can send typed vendor commands. No watch-face upload, OTA, firmware or reset.
             """.trimIndent())
             put("companion-state.json", info.toString(2))
             put("watch-notification-events.json", received.toString(2))
@@ -362,7 +363,7 @@ class CompanionActivity : ComponentActivity() {
                 watch.packetCounts.forEach { (uuid, count) ->
                     Text(uuid + " : " + count)
                 }
-                Text("Disconnect to stop. Only the explicit time test can transmit a typed vendor command.")
+                Text("Disconnect to stop. Only explicit time sync and read-only display query can transmit typed vendor commands.")
             }
             Section("4 · Phone notification privacy") {
                 Text("This sideloaded APK does not request Notification Access, SMS, call logs, " +
@@ -399,9 +400,14 @@ class CompanionActivity : ComponentActivity() {
                 }
             }
             Section("6 · Offline watch-face preparation") {
-                Text("Preview estimate: 240 × 285 pixels. Exact hardware resolution is not yet read from the watch. Preview shape based on your photos; no upload.")
+                Text(if (watch.dialWidth != null) "Watch-reported dimensions: $faceWidth × $faceHeight pixels" else "Preview estimate: 240 × 285 pixels. Exact hardware resolution not yet read.")
+                Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.dialPending &&
+                    watch.dialResult == "Not requested" && watch.info["Manufacturer"] == "LY716" &&
+                    watch.info["Firmware"] == "V09708" && watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
+                    onClick = { withPermissions { client.requestDisplayInfo() } }) { Text("Read watch display dimensions") }
+                Text(watch.dialResult)
                 Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) { Text(if (imageLoading) "Loading…" else "Choose phone image") }
-                WatchFacePreview(faceBitmap, faceCrop) { faceCrop = it }
+                WatchFacePreview(faceBitmap, faceCrop, faceWidth.toInt(), faceHeight.toInt()) { faceCrop = it }
                 Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")
                 Button(enabled = faceBitmap != null && !imageLoading,
                     onClick = { saveFace.launch("T700-offline-face-preview.png") }) { Text("Export cropped PNG — no watch upload") }

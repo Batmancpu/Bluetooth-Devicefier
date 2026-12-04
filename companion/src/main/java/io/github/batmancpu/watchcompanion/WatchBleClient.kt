@@ -44,7 +44,11 @@ data class WatchState(
     val totalEvents: Int = 0,
     val uartListening: Boolean = false,
     val timePending: Boolean = false,
-    val timeResult: String = "Not attempted"
+    val timeResult: String = "Not attempted",
+    val dialPending: Boolean = false,
+    val dialResult: String = "Not requested",
+    val dialWidth: Int? = null,
+    val dialHeight: Int? = null
 )
 
 /**
@@ -81,6 +85,10 @@ class WatchBleClient(
     private data class TimeAttempt(val characteristic: BluetoothGattCharacteristic,
         var writeConfirmed: Boolean = false, var ack: FitProTimeCodec.Ack? = null)
     private var timeAttempt: TimeAttempt? = null
+    private data class DialAttempt(val characteristic: BluetoothGattCharacteristic,
+        val reply: FitProDialInfo.Reply = FitProDialInfo.Reply(),
+        var writeConfirmed: Boolean = false, var dimensions: FitProDialInfo.Dimensions? = null)
+    private var dialAttempt: DialAttempt? = null
 
     fun snapshot(): WatchState = state
     fun events(): List<WatchEvent> = observed.toList()
@@ -276,6 +284,13 @@ class WatchBleClient(
 
         override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
             handler.post {
+                val dial = dialAttempt
+                if (dial != null) {
+                    if (gatt !== g || dial.characteristic !== ch) return@post
+                    if (status != BluetoothGatt.GATT_SUCCESS) finishDial("Display request rejected by GATT")
+                    else { dial.writeConfirmed = true; completeDial(dial) }
+                    return@post
+                }
                 val attempt = timeAttempt ?: return@post
                 if (gatt !== g || attempt.characteristic !== ch) return@post
                 if (status != BluetoothGatt.GATT_SUCCESS) {
@@ -312,7 +327,7 @@ class WatchBleClient(
             log("Wait for service discovery.")
             return
         }
-        if (timeAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+        if (dialAttempt != null || timeAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Bluetooth operation in progress; retry shortly.")
             return
         }
@@ -401,7 +416,7 @@ class WatchBleClient(
             log("Watch event observation is already active. Disconnect to stop.")
             return
         }
-        if (timeAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+        if (dialAttempt != null || timeAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Bluetooth operation in progress; retry shortly.")
             return
         }
@@ -477,7 +492,7 @@ class WatchBleClient(
         if (state.connection != "Connected" || !state.uartListening || state.timeResult != "Not attempted" ||
             state.info["Manufacturer"] != "LY716" || state.info["Firmware"] != "V09708" ||
             state.info["Hardware"] != "01" || state.info["Model"] != "MI RC" ||
-            timeAttempt != null || activeRead != null || reads.isNotEmpty() ||
+            dialAttempt != null || timeAttempt != null || activeRead != null || reads.isNotEmpty() ||
             activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Time test blocked: exact device identity, UART observation and idle connection required.")
             return
@@ -521,6 +536,58 @@ class WatchBleClient(
         }
     }
 
+    /** One opt-in read-only metadata request; no upload, acknowledgement write or retries. */
+    fun requestDisplayInfo() {
+        val g = gatt ?: return
+        if (state.connection != "Connected" || !state.uartListening || state.dialResult != "Not requested" ||
+            state.info["Manufacturer"] != "LY716" || state.info["Firmware"] != "V09708" ||
+            state.info["Hardware"] != "01" || state.info["Model"] != "MI RC" ||
+            timeAttempt != null || dialAttempt != null || activeRead != null || reads.isNotEmpty() ||
+            activeSubscription != null || subscriptions.isNotEmpty()) {
+            log("Display query blocked: exact identity, UART observation and idle connection required.")
+            return
+        }
+        val ch = characteristic(ProtocolSafety.VENDOR_UART_SERVICE, "6e400002-b5a3-f393-e0a9-e50e24dcca9d")
+        if (ch == null || ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE == 0) return
+        val attempt = DialAttempt(ch)
+        dialAttempt = attempt
+        publish(state.copy(dialPending = true, dialResult = "Waiting for display metadata"))
+        val data = FitProDialInfo.request()
+        try {
+            val started = if (Build.VERSION.SDK_INT >= 33) {
+                g.writeCharacteristic(ch, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                @Suppress("DEPRECATION")
+                ch.value = data
+                @Suppress("DEPRECATION")
+                g.writeCharacteristic(ch)
+            }
+            if (!started) { finishDial("Display query not started"); return }
+            scheduleTimeout {
+                if (dialAttempt === attempt) {
+                    finishDial("No valid display reply; reconnect before any retry")
+                    disconnect()
+                }
+            }
+        } catch (_: Exception) { finishDial("Display query failed"); disconnect() }
+    }
+
+    private fun completeDial(attempt: DialAttempt) {
+        val dimensions = attempt.dimensions ?: return
+        if (!attempt.writeConfirmed) return
+        publish(state.copy(dialWidth = dimensions.width, dialHeight = dimensions.height))
+        finishDial("Watch reported ${dimensions.width} × ${dimensions.height} pixels")
+    }
+
+    private fun finishDial(result: String) {
+        clearTimeout()
+        dialAttempt = null
+        publish(state.copy(dialPending = false, dialResult = result))
+        log(result)
+    }
+
     private fun completeTimeIfReady(attempt: TimeAttempt) {
         if (!attempt.writeConfirmed) return
         when (attempt.ack) {
@@ -543,6 +610,11 @@ class WatchBleClient(
         val uuid = ch.uuid.toString()
         if (!ProtocolSafety.canObserve(serviceUuid, uuid)) return
         if (serviceUuid == ProtocolSafety.VENDOR_UART_SERVICE && uuid == ProtocolSafety.VENDOR_UART_NOTIFY) {
+            val dial = dialAttempt
+            if (dial != null && dial.dimensions == null) {
+                dial.dimensions = dial.reply.accept(value)
+                completeDial(dial)
+            }
             val attempt = timeAttempt
             if (attempt != null && attempt.ack == null) {
                 attempt.ack = FitProTimeCodec.parseAck(value)
@@ -575,6 +647,7 @@ class WatchBleClient(
 
     fun disconnect() {
         stopScan()
+        if (dialAttempt != null) finishDial("Disconnected; display information unavailable")
         if (timeAttempt != null) finishTime("Disconnected; watch acceptance unknown.")
         serial++
         clearTimeout()
@@ -588,7 +661,7 @@ class WatchBleClient(
             try { old.disconnect() } catch (_: Exception) {}
             try { old.close() } catch (_: Exception) {}
         }
-        publish(state.copy(connection = "Disconnected", listening = false, uartListening = false, timePending = false))
+        publish(state.copy(connection = "Disconnected", listening = false, uartListening = false, timePending = false, dialPending = false))
     }
 
     fun close() = disconnect()
