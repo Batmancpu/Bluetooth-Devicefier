@@ -249,6 +249,18 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 
 **Change:** the crop geometry tests used 240×285 from an earlier estimate. The watch's read-only profile reply reports 240×286, and the app already defaults to that size. Tests now use 286 rows and check the exact default rectangle.
 
-**Test inventory:** `37` annotated JUnit tests before this added regression case; `37` after it.
+**Test inventory:** `36` annotated JUnit tests before this added regression case; `37` after it.
 
 **Safety:** preview and export remain local. No image upload or BLE operation was added. CI is pending for this test/documentation commit; no physical UI test was performed.
+
+
+## 2026-12-04 — remove captured watch bytes from the public current tree
+**Starting point:** commit `57cf2bc288177cde8d7fbc887a08a0131d2a41d6`; Actions run `47385509676` passed (37 annotated JUnit tests, debug APK build, signature/alignment/package checks and artifact upload).
+
+**Finding:** the public protocol notes and a parser unit test contained the exact split notification values from the owner's hardware report. Although the decoded information is useful, the raw values were not needed in the public source.
+
+**Change:** public current-tree docs now retain the parsed display profile but omit raw notification bytes. The parser test uses generated synthetic values and still checks framing, split reassembly, dimensions and invalid bounds. No raw packet data is added in this batch.
+
+**History:** prior commits are immutable and this project forbids rewriting history or force-pushes. The old blob therefore remains in repository history; this batch removes it from the current branch files only. No credentials, Bluetooth address, messages or unrelated device traffic were present in the affected fixture.
+
+**Validation:** source/test and docs update only; CI is pending. No watch activity occurred.

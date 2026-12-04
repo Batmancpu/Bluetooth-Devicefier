@@ -51,3 +51,7 @@ The prior offline frame batch passed Actions run `47375243757`. The current corr
 
 ### 2026-12-04 — physical crop target
 The crop geometry tests now use the watch-reported 240×286 profile and cover the exact fallback rectangle. Current annotated JUnit total after this addition: 37. Matching Actions run is pending; no physical app interaction was performed.
+
+
+### 2026-12-04 — synthetic display protocol fixture
+The parser's public unit test now generates a synthetic frame instead of embedding the owner's raw watch notifications. It continues to cover the split boundary, command identity, dimensions and malformed lengths/models. Current total remains 37 annotated JUnit tests. CI is pending; no hardware operation was performed.

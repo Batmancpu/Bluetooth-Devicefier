@@ -5,46 +5,48 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FitProDialInfoTest {
-    // Sanitized user-provided response from the physical T700Pro Max; Android emitted two notifications.
-    private val firstNotification = "CD00172001020012000000F0011E03483232054C".hexBytes()
-    private val secondNotification = "593732360002".hexBytes()
+    // Synthetic protocol response for parser behavior; this is not a captured watch packet.
+    private val syntheticFrame = byteArrayOf(
+        0xcd.toByte(), 0, 0x17, 0x20, 1, 2, 0, 0x12,
+        1, 2, 0, 0xf0.toByte(), 1, 0x1e, 3,
+        0x53, 0x49, 0x4d, 5, 0x54, 0x45, 0x53, 0x54, 0x31, 2, 4
+    )
+    private val firstNotification = syntheticFrame.copyOfRange(0, 20)
+    private val secondNotification = syntheticFrame.copyOfRange(20, syntheticFrame.size)
 
     @Test fun exactReadCommand() {
         assertEquals("CD00052001020000", ProtocolSafety.toHex(FitProDialInfo.request()))
     }
 
-    @Test fun parsesPhysicalT700ReplyAcrossNotificationBoundary() {
+    @Test fun parsesSyntheticReplyAcrossNotificationBoundary() {
         val parser = FitProDialInfo.Reply()
         assertNull(parser.accept(firstNotification))
         assertEquals(
             FitProDialInfo.DisplayInfo(
-                screenType = 0,
-                grade = 0,
+                screenType = 1,
+                grade = 2,
                 width = 240,
                 height = 286,
-                watchModel = "H22",
-                mainModel = "LY726",
-                config = 0,
-                algorithm = 2
+                watchModel = "SIM",
+                mainModel = "TEST1",
+                config = 2,
+                algorithm = 4
             ),
             parser.accept(secondNotification)
         )
     }
 
-    @Test fun alsoParsesTheCompleteFrameAsOneNotification() {
+    @Test fun alsoParsesSyntheticFrameAsOneNotification() {
         assertEquals(
-            FitProDialInfo.DisplayInfo(0, 0, 240, 286, "H22", "LY726", 0, 2),
-            FitProDialInfo.Reply().accept(firstNotification + secondNotification)
+            FitProDialInfo.DisplayInfo(1, 2, 240, 286, "SIM", "TEST1", 2, 4),
+            FitProDialInfo.Reply().accept(syntheticFrame)
         )
     }
 
     @Test fun rejectsWrongCommandLengthDimensionsAndModelBounds() {
-        val full = firstNotification + secondNotification
-        assertNull(FitProDialInfo.Reply().accept(full.copyOf().apply { this[7] = 17 }))
-        assertNull(FitProDialInfo.Reply().accept(full.copyOf().apply { this[10] = 0; this[11] = 0 }))
-        assertNull(FitProDialInfo.Reply().accept(full.copyOf().apply { this[18] = 100 }))
-        assertNull(FitProDialInfo.Reply().accept(full.copyOf().apply { this[3] = 0x1f }))
+        assertNull(FitProDialInfo.Reply().accept(syntheticFrame.copyOf().apply { this[7] = 17 }))
+        assertNull(FitProDialInfo.Reply().accept(syntheticFrame.copyOf().apply { this[10] = 0; this[11] = 0 }))
+        assertNull(FitProDialInfo.Reply().accept(syntheticFrame.copyOf().apply { this[18] = 100 }))
+        assertNull(FitProDialInfo.Reply().accept(syntheticFrame.copyOf().apply { this[3] = 0x1f }))
     }
-
-    private fun String.hexBytes(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }

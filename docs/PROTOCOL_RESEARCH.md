@@ -2,9 +2,9 @@
 ## Physical T700 display profile — verified 2026-12-04
 The user's v0.4.2 diagnostic export contains the response to the already implemented, explicit group `0x20`, key `0x02` display-information query. The characteristic is the verified normal UART write endpoint `6e400002-b5a3-f393-e0a9-e50e24dcca9d`; the request frame is `CD00052001020000`. This is an application-level read request transported by GATT write-with-response, not a GATT READ and not a display-update operation.
 
-The user supplied two consecutive watch notification values, `CD00172001020012000000F0011E03483232054C` (20 bytes) and `593732360002` (6 bytes). Reassembled according to the frame's declared 26-byte length and parsed using the original APK's `BaseReceiveData.parseDialInfo` field order, they report screen type `0`, grade `0`, width `240`, height `286`, watch model `H22`, main model `LY726`, config `0`, and algorithm `2`. These are **VERIFIED ON PHYSICAL WATCH** based on the owner's sanitized report; the raw unrelated notification events and Bluetooth address are not retained here.
+The owner's diagnostic report established screen type `0`, grade `0`, width `240`, height `286`, watch model `H22`, main model `LY726`, config `0`, and algorithm `2`. These values are **VERIFIED ON PHYSICAL WATCH** from the decoded report. Raw BLE notification bytes are excluded from current public source and documentation.
 
-The Android parser now models this complete profile and tests the exact split response. The crop editor defaults to the physically reported 240×286 dimensions and still offers the typed live query. The query response proves metadata support only; it does not validate custom-face image encoding or transfer.
+The Android parser models this complete profile. Its public test fixture is synthetic and tests notification-boundary reassembly; it does not embed an owner capture. The crop editor defaults to the physically reported 240×286 dimensions and still offers the typed live query. The query response proves metadata support only; it does not validate custom-face image encoding or transfer.
 
 ## Watch-face research status
 **VERIFIED FROM ORIGINAL APK:** the custom-photo path requires a model font file, transforms the chosen image using model dimensions, orientation handling and an algorithm-dependent image conversion, then constructs a combined payload. For algorithm `2`, `WatchThemeTools.startFile` reads `fonBinPath` and `picBinpath`; the transformed image is passed through `convertYiZhaoWeiBin` and combined with the font bytes. The custom-face metadata and the font file URL/path arrive in `WatchThemeDetailsResponse`. The APK code downloads face catalog/font resources from its service; no target-specific font `.bin` is included in the APK archive.
@@ -80,3 +80,7 @@ The companion adds offline encoders and synthetic vectors for those two frame ty
 
 ### Config-specific encoder safety correction — 2026-12-04
 The offline data encoder takes the watch-reported config byte and enforces its selected 120-byte limit when bit 1 is set, or 200 bytes otherwise. The frame still carries one-based BE u16 sequence, data and BE low-16 additive sum. This bounds encoding to the corresponding APK-derived format. It does not establish that the physical H22/LY726 watch accepts a transfer.
+
+
+### Public fixture privacy note — 2026-12-04
+The current public tree no longer stores owner-supplied raw display-notification values. Parser tests use a synthetic response. Earlier published commits remain in immutable history; they are not rewritten.

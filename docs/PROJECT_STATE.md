@@ -5,7 +5,7 @@
 **Primary branch:** main  
 **Active application:** T700 Companion
 **Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
-**Latest verified main commit:** `3c6c0e36c7ad29c62677d00b92754d19bb6ab712` (Actions run `47384756039` SUCCESS)
+**Latest verified main commit:** `57cf2bc288177cde8d7fbc887a08a0131d2a41d6` (Actions run `47385509676` SUCCESS)
 
 ## Current authoritative objective — 2026-12-04
 
@@ -15,7 +15,7 @@ Safety constraints remain absolute: never send guessed commands; never use OTA/D
 
 Latest user evidence: the actual watch reports 240×286 pixels, watch model H22, main model LY726, config 0, algorithm 2. The user reports that time synchronization works on the watch. The latest supplied diagnostic export's time-sync field says “Not attempted” for that session, so preserve the distinction. See `docs/DEVICE_PROFILE.md` and `docs/PROTOCOL_RESEARCH.md`.
 
-Time sync commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6` passed Actions run `47361486592`; automatic behavior remains physically untested. Offline dial-frame commit `d93dedd2e8df66faffc7b3499c92270b6b807956` passed run `47375243757`. Its config-bound correction is commit `3c6c0e36c7ad29c62677d00b92754d19bb6ab712`, which passed run `47384756039`. Current batch updates the crop regression tests to the physical 240×286 display and adds an exact-default geometry case. Local execution is unavailable; use matching Actions. No watch operation was performed.
+Time sync commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6` passed run `47361486592`; offline dial-frame commit `d93dedd2e8df66faffc7b3499c92270b6b807956` passed run `47375243757`; the chunk-bound correction `3c6c0e36c7ad29c62677d00b92754d19bb6ab712` passed run `47384756039`; and crop regression commit `57cf2bc288177cde8d7fbc887a08a0131d2a41d6` passed run `47385509676`. Current batch removes the exact watch notification payload from public current-tree docs/tests and replaces the parser fixture with synthetic values. Local execution remains unavailable. No watch operation was performed.
 
 Historical sections below are preserved for audit. Their earlier statements about project scope, APK availability, dimensions, signing and feature status are superseded by this current snapshot and later dated entries.
 
@@ -32,8 +32,8 @@ Keep the companion offline-first and owner-controlled. Implement only T700 featu
 - Canonical repository: `Batmancpu/brrWatch`; primary branch `main`.
 - Active Android module: `companion/`, Kotlin and Jetpack Compose, minSdk 26 / targetSdk 35, package `io.github.batmancpu.watchcompanion`.
 - Latest release: signed v0.4.2, versionCode 7; permanent owner signing identity retained.
-- Latest verified main: `3c6c0e36c7ad29c62677d00b92754d19bb6ab712`; matching Actions run `47384756039` passed.
-- Current crop regression update targets the physically reported 240×286 display; matching Actions result is pending. No BLE call site or upload UI is added.
+- Latest verified main: `57cf2bc288177cde8d7fbc887a08a0131d2a41d6`; matching Actions run `47385509676` passed.
+- Current privacy cleanup replaces a raw notification test capture with synthetic parser data and removes the raw bytes from current docs; matching Actions result is pending.
 
 ## 4. User environment and constraints
 
