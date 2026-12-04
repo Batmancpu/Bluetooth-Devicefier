@@ -119,6 +119,7 @@ class CompanionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         client = WatchBleClient(this, { targets = it }, { watch = it }, ::note)
+        watch = client.snapshot()
         setContent { MaterialTheme { Surface { CompanionScreen() } } }
     }
     private fun permissionList(): Array<String> =
@@ -245,9 +246,11 @@ class CompanionActivity : ComponentActivity() {
             .put("watch_notification_count", state.totalEvents)
             .put("watch_notification_channels", JSONObject(state.packetCounts))
             .put("watch_notifications_enabled", state.listening)
+            .put("automatic_time_sync_enabled", state.autoTimeSyncEnabled)
             .put("raw_watch_payload_included", includeRaw)
             .put("time_sync_result", state.timeResult)
             .put("time_sync_pending", state.timePending)
+            .put("time_sync_command_sent", state.timeCommandSent)
             .put("bluetooth_address_included", false)
         val received = JSONArray()
         packets.forEach { p ->
@@ -304,7 +307,7 @@ class CompanionActivity : ComponentActivity() {
                 No Android Notification Listener or sensitive phone permissions are included.
                 No SMS/call/message content or metadata is accessed.
                 Temporal packet correlation does not prove proprietary command semantics.
-                Only explicit time sync and read-only display query can send typed vendor commands. No watch-face upload, OTA, firmware or reset.
+                Only an explicit time sync, separately opted-in one-shot automatic time sync, and read-only display query can send typed vendor commands. No watch-face upload, OTA, firmware or reset.
             """.trimIndent())
             put("companion-state.json", info.toString(2))
             put("watch-notification-events.json", received.toString(2))
@@ -393,8 +396,17 @@ class CompanionActivity : ComponentActivity() {
                 phoneClock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
             }) { Text("Read phone clock") }
             Text("Phone time: " + phoneClock)
-            Text("Set the watch to the current phone time. This is a deliberate one-shot action with no automatic retry.")
-            Button(enabled = connected && watch.uartListening && !watch.timePending && watch.timeResult == "Not attempted" &&
+            Text("Manual sync is a one-shot action with no retry. Automatic sync is optional and off by default.")
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Set time automatically after identity check", fontWeight = FontWeight.SemiBold)
+                    Text("Off by default. Enabling syncs now if connected, then once on later connections. No retry; disable any time.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = watch.autoTimeSyncEnabled,
+                    onCheckedChange = { client.setAutoTimeSyncEnabled(it) })
+            }
+            Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.timeCommandSent &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
                 onClick = { withPermissions { client.testSetWatchTime() } }) {
@@ -408,10 +420,10 @@ class CompanionActivity : ComponentActivity() {
                 onClick = { withPermissions { client.observeWatchEvents() } }) {
                 Text("Enable temporary watch notifications")
             }
-            Text("Listening: " + if (watch.listening) "Yes" else "No")
+            Text("Watch event capture: " + if (watch.listening) "On" else "Off")
             Text("Events received: " + watch.totalEvents)
             watch.packetCounts.forEach { (uuid, count) -> Text(uuid + " : " + count) }
-            Text("Disconnect to stop. Only explicit time sync and read-only display query can transmit typed vendor commands.")
+            Text("Disconnect to stop. Clock updates are manual or separately opted in; display information is read-only.")
         }
     }
 

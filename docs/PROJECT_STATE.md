@@ -5,7 +5,7 @@
 **Primary branch:** main  
 **Active application:** T700 Companion
 **Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
-**Latest previously verified main commit:** `4ce918dc23bb01df9854af62c4d41831ec321fe4` (Actions run `47353386896` SUCCESS)
+**Latest verified main commit:** `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b` (Actions run `47356949220` SUCCESS)
 
 ## Current authoritative objective — 2026-12-04
 
@@ -15,39 +15,25 @@ Safety constraints remain absolute: never send guessed commands; never use OTA/D
 
 Latest user evidence: the actual watch reports 240×286 pixels, watch model H22, main model LY726, config 0, algorithm 2. The user reports that time synchronization works on the watch. The latest supplied diagnostic export's time-sync field says “Not attempted” for that session, so preserve the distinction. See `docs/DEVICE_PROFILE.md` and `docs/PROTOCOL_RESEARCH.md`.
 
-The previous main batch ingested the owner's real split display-info response into typed profile parsing, used the exact 240×286 dimensions as the image-editor default, and included the profile in diagnostics. Debug build run `47353386896` passed on `4ce918dc23bb01df9854af62c4d41831ec321fe4`. The current scoped change organizes the long screen into Watch, Wallpaper and Diagnostics destinations and keeps one-tap report copy in the header. This UI batch has no protocol, permission or networking changes; its Actions result is pending at commit time. Local Gradle and Android SDK are not installed in this workspace. No new physical watch operation is authorized or needed.
+Main commit `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b` reorganizes the app into Watch, Wallpaper and Diagnostics destinations and puts Copy report in the header. Debug Actions run `47356949220` passed with 23 unit tests, APK assembly, package/manifest/signature/alignment checks and artifact upload. Current source batch adds an off-by-default, exact-identity-gated automatic time-sync setting; it sends one clock packet per connection only after explicit preference opt-in, with no retry and no event-payload storage by default. Three policy tests have been added. This commit's Android Actions result is pending. Local Gradle/Android SDK are unavailable. No physical watch operation was performed by the agent.
 
 Historical sections below are preserved for audit. Their earlier statements about project scope, APK availability, dimensions, signing and feature status are superseded by this current snapshot and later dated entries.
 
 ## 1. Current objective
 
-Build one comprehensive, one-time Android diagnostic/research application for the user's T700 Pro Max smartwatch. It should collect the maximum useful technical information in one guided workflow: hardware identity clues, advertising, GATT structure, safe readable attributes, capability/feature evidence, protocol traces or imported captures, and watch-face format/transfer evidence. It should export a structured report and evidence bundle that an AI engineer can use to implement a privacy-first replacement companion later.
+Maintain and expand the existing one-app T700 Companion into a privacy-first independent replacement for the useful HiWatch Pro features verified on this physical watch. Reuse the existing BLE client, typed protocol code, offline wallpaper preview and direct signed GitHub Release pipeline. Continue implementing safe features in small, tested batches; a diagnostic-only prototype is not the goal. The exact fingerprint-matching HiWatch Pro APK is available privately to the current workspace and is never committed to public GitHub.
 
-The user does not want to be sent through multiple unrelated scanner apps. They have already used nRF Connect and supplied screenshots. The original HiWatchPro APK is available as a user attachment in the current chat, but it is not committed to this public repository.
+## 2. Functional target
 
-## 2. Long-term ambition (separate stage)
-
-After the diagnostic findings are reliable, the user may want an open-source replacement for HiWatchPro:
-- no ads, telemetry, unnecessary SDKs or excessive permissions;
-- Bluetooth connection and synchronization;
-- message and app notification mirroring, especially WhatsApp;
-- call notifications;
-- health/activity and device settings where supported;
-- watch-face upload and improved/custom faces where technically possible;
-- polished iOS 27-inspired Liquid Glass UI;
-- very efficient event-driven background service.
-
-This is not the current deliverable. Do not start production companion implementation until the user explicitly changes scope.
-
-The <1% phone battery per 24-hour ambition belongs to the eventual always-on companion, not the one-time diagnostic app. It is an optimization target, not a guaranteed result.
+Keep the companion offline-first and owner-controlled. Implement only T700 features supported by exact protocol and device evidence: time, notifications/calls, settings, health/history, and normal custom-face transfer where safely verified. No ads, telemetry, mandatory account, unrelated networking, unnecessary permissions, firmware updates or destructive operations. Background service and battery optimization work comes only after verified foreground features; battery use must be measured rather than promised.
 
 ## 3. Current repository state
 
-At handoff:
-- The repository is newly created, public, and uses main as default branch.
-- It originally contained only a short README.
-- No Android source code, app module, Gradle project, CI build or APK has been implemented.
-- This handoff commit adds documentation, evidence summaries and agent rules only.
+- Canonical repository: `Batmancpu/brrWatch`; primary branch `main`.
+- Active Android module: `companion/`, Kotlin and Jetpack Compose, minSdk 26 / targetSdk 35, package `io.github.batmancpu.watchcompanion`.
+- Latest release: signed v0.4.2, versionCode 7; permanent owner signing identity retained.
+- Latest verified main: `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b`; matching debug Actions run `47356949220` passed.
+- Current code batch adds optional automatic time sync; its Actions run is pending.
 
 ## 4. User environment and constraints
 
@@ -57,7 +43,7 @@ At handoff:
 - User does not want to brick or otherwise damage the watch.
 - Phone: OPPO Reno10 5G, Android 15 / ColorOS 15, Dimensity 7050.
 - User can operate Android and GitHub; avoid requiring desktop, ADB, Termux or local Android Studio unless unavoidable and explained.
-- User prefers a single well-designed diagnostic application to gather the evidence, not an endless sequence of ad hoc tools.
+- User wants one functional, maintainable companion app rather than a diagnostic-only prototype or a chain of unrelated tools.
 - Premium Liquid Glass style is desired for the eventual polished UI. The diagnostic tool should be clean and efficient; don't let aesthetics undermine functionality.
 
 ## 5. Verified physical-watch evidence so far

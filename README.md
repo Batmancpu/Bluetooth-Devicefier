@@ -11,7 +11,7 @@ The latest published release is [T700 Companion v0.4.2](https://github.com/Batma
 - Scan for the observed T700 name and verify its GATT profile before connecting.
 - Read battery and standard device information.
 - Explicitly enable temporary notifications from the watch's known notify channel.
-- Set watch time with a deliberate user action. The owner reports that this works physically.
+- Set watch time with a deliberate action, or enable a new off-by-default one-shot automatic sync after the exact watch identity is verified. The owner reports that manual sync works physically; automatic sync still needs a phone/watch test.
 - Read the display profile through the known normal metadata request. The physical watch reports **240 × 286**, `H22` / `LY726`, config `0`, algorithm `2`.
 - Select a local photo, pan and zoom it in a watch-shaped preview, and export the exact-size cropped PNG.
 - Use separate Watch, Wallpaper and Diagnostics screens instead of one long settings page.

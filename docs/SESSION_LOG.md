@@ -211,3 +211,14 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Validation:** `git diff --check` passed. The current workspace has no Android SDK/Gradle; the current batch's Android compile/tests and APK checks are pending GitHub Actions. No physical device interaction or Bluetooth write was performed.
 
 **Next:** poll the workflow for the current main commit and fix any actual failure from its logs. After it passes, continue with independently testable image-format research and feature-parity work; do not implement or send unverified face packets.
+
+## 2026-12-04 — opt-in automatic time sync
+**Starting parent:** `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b`; its debug Actions run `47356949220` completed SUCCESS.
+
+**Changes:** added an off-by-default local preference for one packed local-time update after standard reads return the exact LY716/V09708/01/MI RC identity. The known UART notify characteristic is subscribed only as needed for the ACK; automatic ACK bytes are not added to raw event diagnostics unless the user separately starts event capture. No retries, other setup writes, new permissions, services, dependencies, Internet access or audio routing changes. Manual clock sync remains available. The report exposes preference state, result and whether a clock command was sent. Added three pure unit tests for exact identity, exact profile/idle/pref gating, and once-per-connection policy.
+
+**Protocol evidence:** the supplied HiWatch Pro APK calls packed time sync twice after firmware identification. This companion sends one packet only. The owner has reported that the manual physical sync succeeded, while the latest provided diagnostic JSON said `Not attempted` in that session; automatic sync remains physically unverified.
+
+**Validation:** `git diff --check` passed. The local environment has no Gradle, Kotlin compiler or Android SDK, so unit tests/Android build are not locally runnable. GitHub Actions for this code commit are pending. No Bluetooth device or physical watch operation was performed by the agent.
+
+**Next:** poll the matching Actions run to completion, repair any failures using its logs, and then continue with a separate safe implementation/research batch. Do not turn on automatic sync during development or claim physical validation.

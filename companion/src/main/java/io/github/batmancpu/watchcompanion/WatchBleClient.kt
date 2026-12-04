@@ -43,7 +43,9 @@ internal data class WatchState(
     val packetCounts: Map<String, Int> = emptyMap(),
     val totalEvents: Int = 0,
     val uartListening: Boolean = false,
+    val autoTimeSyncEnabled: Boolean = false,
     val timePending: Boolean = false,
+    val timeCommandSent: Boolean = false,
     val timeResult: String = "Not attempted",
     val dialPending: Boolean = false,
     val dialResult: String = "Not requested",
@@ -54,7 +56,7 @@ internal data class WatchState(
 
 /**
  * Single-device, foreground-only BLE controller.
- * Only explicitly initiated, typed time-sync test and approved CCCD writes are allowed.
+ * Time sync is either a deliberate user action or a separate opt-in one-shot per connection.
  */
 @SuppressLint("MissingPermission")
 internal class WatchBleClient(
@@ -63,6 +65,8 @@ internal class WatchBleClient(
     private val onState: (WatchState) -> Unit,
     private val onLog: (String) -> Unit
 ) {
+    private val preferences = context.getSharedPreferences("companion_preferences", Context.MODE_PRIVATE)
+    private var autoTimeSyncEnabled = preferences.getBoolean("auto_time_sync", false)
     private val handler = Handler(Looper.getMainLooper())
     private val adapter: BluetoothAdapter?
         get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
@@ -72,10 +76,14 @@ internal class WatchBleClient(
     private val targets = linkedMapOf<String, WatchTarget>()
     private var gatt: BluetoothGatt? = null
     private var serial = 0
-    private var state = WatchState()
+    private var state = WatchState(autoTimeSyncEnabled = autoTimeSyncEnabled)
 
     private data class ReadOp(val label: String, val ch: BluetoothGattCharacteristic)
-    private data class SubscribeOp(val ch: BluetoothGattCharacteristic, val descriptor: BluetoothGattDescriptor)
+    private data class SubscribeOp(
+        val ch: BluetoothGattCharacteristic,
+        val descriptor: BluetoothGattDescriptor,
+        val captureEvents: Boolean
+    )
     private val reads = ArrayDeque<ReadOp>()
     private var activeRead: ReadOp? = null
     private val subscriptions = ArrayDeque<SubscribeOp>()
@@ -86,6 +94,8 @@ internal class WatchBleClient(
     private data class TimeAttempt(val characteristic: BluetoothGattCharacteristic,
         var writeConfirmed: Boolean = false, var ack: FitProTimeCodec.Ack? = null)
     private var timeAttempt: TimeAttempt? = null
+    private var autoTimeSyncAttempted = false
+    private var autoTimeSubscriptionQueued = false
     private data class DialAttempt(val characteristic: BluetoothGattCharacteristic,
         val reply: FitProDialInfo.Reply = FitProDialInfo.Reply(),
         var writeConfirmed: Boolean = false, var info: FitProDialInfo.DisplayInfo? = null)
@@ -182,14 +192,18 @@ internal class WatchBleClient(
         stopScan()
         disconnect()
         val thisSerial = serial
+        autoTimeSyncAttempted = false
+        autoTimeSubscriptionQueued = false
         observed.clear()
         counts.clear()
-        publish(WatchState(connection = "Connecting to " + target.name))
+        publish(WatchState(connection = "Connecting to " + target.name,
+            autoTimeSyncEnabled = autoTimeSyncEnabled))
         try {
             val connection = target.device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
             if (connection == null) {
                 disconnect()
-                publish(WatchState(connection = "Connection failed to start"))
+                publish(WatchState(connection = "Connection failed to start",
+                    autoTimeSyncEnabled = autoTimeSyncEnabled))
                 return
             }
             gatt = connection
@@ -267,16 +281,28 @@ internal class WatchBleClient(
 
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             handler.post {
-                if (gatt !== g || activeSubscription?.descriptor !== descriptor) return@post
+                val subscription = activeSubscription ?: return@post
+                if (gatt !== g || subscription.descriptor !== descriptor) return@post
                 clearTimeout()
                 val channel = descriptor.characteristic.uuid.toString()
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    publish(state.copy(listening = true, uartListening = state.uartListening ||
-                        channel == ProtocolSafety.VENDOR_UART_NOTIFY))
+                    publish(state.copy(
+                        listening = state.listening || subscription.captureEvents,
+                        uartListening = state.uartListening || channel == ProtocolSafety.VENDOR_UART_NOTIFY
+                    ))
                     log("Observation enabled: " + channel)
+                    if (!subscription.captureEvents) {
+                        autoTimeSubscriptionQueued = false
+                        log("Temporary UART acknowledgement subscription enabled for automatic time sync.")
+                    }
                 } else {
                     try { g.setCharacteristicNotification(descriptor.characteristic, false) } catch (_: Exception) {}
                     log("Observation refused: " + channel + " (GATT " + status + ")")
+                    if (!subscription.captureEvents) {
+                        autoTimeSubscriptionQueued = false
+                        autoTimeSyncAttempted = true
+                        log("Automatic time sync skipped; no clock command was sent.")
+                    }
                 }
                 activeSubscription = null
                 subscribeNext()
@@ -348,7 +374,10 @@ internal class WatchBleClient(
             if (candidate.permissions and prohibited != 0) continue
             reads.addLast(ReadOp(label, candidate))
         }
-        if (reads.isEmpty()) log("No standard readable attributes found.")
+        if (reads.isEmpty()) {
+            log("No standard readable attributes found.")
+            maybeAutoTimeSync()
+        }
         else readNext(g)
     }
 
@@ -357,6 +386,7 @@ internal class WatchBleClient(
         val op = if (reads.isEmpty()) null else reads.removeFirst()
         if (op == null) {
             log("Standard watch information refreshed.")
+            maybeAutoTimeSync()
             return
         }
         activeRead = op
@@ -427,10 +457,11 @@ internal class WatchBleClient(
         )
         for ((serviceId, charId) in candidates) {
             if (!ProtocolSafety.canObserve(serviceId, charId)) continue
+            if (charId == ProtocolSafety.VENDOR_UART_NOTIFY && state.uartListening) continue
             val ch = characteristic(serviceId, charId) ?: continue
             if (ch.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY == 0) continue
             val descriptor = ch.getDescriptor(UUID.fromString(ProtocolSafety.CCCD)) ?: continue
-            subscriptions.addLast(SubscribeOp(ch, descriptor))
+            subscriptions.addLast(SubscribeOp(ch, descriptor, captureEvents = true))
         }
         if (subscriptions.isEmpty()) log("This connection exposes no approved watch notification channels.")
         else {
@@ -439,12 +470,60 @@ internal class WatchBleClient(
         }
     }
 
+    fun setAutoTimeSyncEnabled(enabled: Boolean) {
+        autoTimeSyncEnabled = enabled
+        preferences.edit().putBoolean("auto_time_sync", enabled).apply()
+        publish(state.copy(autoTimeSyncEnabled = enabled))
+        log(if (enabled) {
+            "Automatic time sync enabled. It runs once after the exact watch identity is read."
+        } else {
+            "Automatic time sync disabled for future connections."
+        })
+        if (enabled) maybeAutoTimeSync()
+    }
+
+    private fun hasExactWatchIdentity(): Boolean =
+        AutoTimeSyncPolicy.matchesExactWatchIdentity(state.info)
+
+    private fun maybeAutoTimeSync() {
+        val ready = AutoTimeSyncPolicy.shouldStart(
+            enabled = autoTimeSyncEnabled,
+            alreadyAttempted = autoTimeSyncAttempted,
+            connected = state.connection == "Connected",
+            exactWatchIdentity = hasExactWatchIdentity(),
+            operationIdle = dialAttempt == null && timeAttempt == null && activeRead == null &&
+                reads.isEmpty() && activeSubscription == null && subscriptions.isEmpty()
+        )
+        if (!ready) return
+
+        if (!state.uartListening) {
+            if (autoTimeSubscriptionQueued) return
+            val ch = characteristic(ProtocolSafety.VENDOR_UART_SERVICE, ProtocolSafety.VENDOR_UART_NOTIFY)
+            val descriptor = ch?.getDescriptor(UUID.fromString(ProtocolSafety.CCCD))
+            if (ch == null || descriptor == null ||
+                ch.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY == 0) {
+                autoTimeSyncAttempted = true
+                log("Automatic time sync skipped; the verified UART acknowledgement channel is unavailable.")
+                return
+            }
+            autoTimeSubscriptionQueued = true
+            subscriptions.addLast(SubscribeOp(ch, descriptor, captureEvents = false))
+            log("Preparing the T700 acknowledgement channel for one automatic time sync.")
+            subscribeNext()
+            return
+        }
+
+        autoTimeSyncAttempted = true
+        sendWatchTime(automatic = true)
+    }
+
     private fun subscribeNext() {
         val g = gatt ?: return
         if (activeSubscription != null) return
         val op = if (subscriptions.isEmpty()) null else subscriptions.removeFirst()
         if (op == null) {
-            log("Observation setup complete. No app-level vendor commands were sent.")
+            log("Notification setup complete.")
+            maybeAutoTimeSync()
             return
         }
         activeSubscription = op
@@ -452,6 +531,11 @@ internal class WatchBleClient(
             val enabled = g.setCharacteristicNotification(op.ch, true)
             if (!enabled) {
                 log("Android could not register local notification listener: " + op.ch.uuid)
+                if (!op.captureEvents) {
+                    autoTimeSubscriptionQueued = false
+                    autoTimeSyncAttempted = true
+                    log("Automatic time sync skipped; no clock command was sent.")
+                }
                 activeSubscription = null
                 handler.post { if (gatt === g) subscribeNext() }
                 return
@@ -468,6 +552,11 @@ internal class WatchBleClient(
             if (!started) {
                 try { g.setCharacteristicNotification(op.ch, false) } catch (_: Exception) {}
                 log("CCCD subscription could not start: " + op.ch.uuid)
+                if (!op.captureEvents) {
+                    autoTimeSubscriptionQueued = false
+                    autoTimeSyncAttempted = true
+                    log("Automatic time sync skipped; no clock command was sent.")
+                }
                 activeSubscription = null
                 handler.post { if (gatt === g) subscribeNext() }
             } else {
@@ -482,33 +571,52 @@ internal class WatchBleClient(
         } catch (e: Exception) {
             try { g.setCharacteristicNotification(op.ch, false) } catch (_: Exception) {}
             log("CCCD subscription exception: " + e.javaClass.simpleName)
+            if (!op.captureEvents) {
+                autoTimeSubscriptionQueued = false
+                autoTimeSyncAttempted = true
+                log("Automatic time sync skipped; no clock command was sent.")
+            }
             activeSubscription = null
             handler.post { if (gatt === g) subscribeNext() }
         }
     }
 
-    /** One explicit normal time-setting test; no retries or implicit pairing. */
+    /** One explicit normal time-setting action; no retries or implicit pairing. */
     fun testSetWatchTime() {
+        if (state.connection != "Connected" || !state.uartListening || state.timeCommandSent ||
+            state.timePending || !hasExactWatchIdentity() || dialAttempt != null || timeAttempt != null ||
+            activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+            log("Time sync blocked: exact device identity, UART acknowledgement channel and idle connection required.")
+            return
+        }
+        autoTimeSyncAttempted = true
+        sendWatchTime(automatic = false)
+    }
+
+    private fun sendWatchTime(automatic: Boolean) {
         val g = gatt ?: return
-        if (state.connection != "Connected" || !state.uartListening || state.timeResult != "Not attempted" ||
-            state.info["Manufacturer"] != "LY716" || state.info["Firmware"] != "V09708" ||
-            state.info["Hardware"] != "01" || state.info["Model"] != "MI RC" ||
-            dialAttempt != null || timeAttempt != null || activeRead != null || reads.isNotEmpty() ||
-            activeSubscription != null || subscriptions.isNotEmpty()) {
-            log("Time test blocked: exact device identity, UART observation and idle connection required.")
+        if (state.connection != "Connected" || !state.uartListening || state.timeCommandSent || state.timePending ||
+            !hasExactWatchIdentity() || dialAttempt != null || timeAttempt != null || activeRead != null ||
+            reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+            log("Time sync blocked because the verified watch is busy or its ACK channel is unavailable.")
             return
         }
         val ch = characteristic(ProtocolSafety.VENDOR_UART_SERVICE,
             "6e400002-b5a3-f393-e0a9-e50e24dcca9d")
         if (ch == null || ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE == 0) {
-            log("Time test blocked: confirmed write-with-response endpoint required.")
+            log("Time sync blocked: confirmed write-with-response endpoint required.")
             return
         }
         val bytes = try { FitProTimeCodec.encode(Instant.now(), ZoneId.systemDefault()) }
             catch (_: Exception) { log("Phone time outside supported range."); return }
         val attempt = TimeAttempt(ch)
         timeAttempt = attempt
-        publish(state.copy(timePending = true, timeResult = "Awaiting GATT result and watch ACK"))
+        publish(state.copy(
+            timePending = true,
+            timeResult = if (automatic) "Automatic sync sent; awaiting watch ACK" else "Awaiting GATT result and watch ACK"
+        ))
+        log(if (automatic) "Sending one automatic local-time update to the verified T700."
+            else "Sending one user-requested local-time update.")
         try {
             val started = if (Build.VERSION.SDK_INT >= 33) {
                 g.writeCharacteristic(ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
@@ -525,6 +633,7 @@ internal class WatchBleClient(
                 finishTime("Write not started; no acceptance confirmed.")
                 return
             }
+            publish(state.copy(timeCommandSent = true))
             scheduleTimeout {
                 if (timeAttempt === attempt) {
                     finishTime("Timed out; watch acceptance unknown. Reconnect before retrying.")
@@ -587,6 +696,7 @@ internal class WatchBleClient(
         dialAttempt = null
         publish(state.copy(dialPending = false, dialResult = result))
         log(result)
+        maybeAutoTimeSync()
     }
 
     private fun completeTimeIfReady(attempt: TimeAttempt) {
@@ -606,7 +716,7 @@ internal class WatchBleClient(
     }
 
     private fun record(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
-        if (gatt !== g || !state.listening) return
+        if (gatt !== g) return
         val serviceUuid = ch.service?.uuid?.toString() ?: return
         val uuid = ch.uuid.toString()
         if (!ProtocolSafety.canObserve(serviceUuid, uuid)) return
@@ -622,6 +732,9 @@ internal class WatchBleClient(
                 completeTimeIfReady(attempt)
             }
         }
+        // Auto sync subscribes only for its response. It never adds raw events to
+        // diagnostics unless the user separately enabled event capture.
+        if (!state.listening) return
         counts[uuid] = (counts[uuid] ?: 0) + 1
         if (observed.size >= 256) observed.removeAt(0)
         // Exact watch-origin bytes remain local in RAM. Raw export requires a separate UI toggle.

@@ -1,6 +1,9 @@
 # T700 Companion — functional implementation and verification plan
 Updated 2026-11-15. Active module: companion/ only. WatchProbe retired from main.
 
+## Current implementation checkpoint — 2026-12-04
+The app includes Watch, Wallpaper and Diagnostics destinations, one-tap report copy, an interactive crop preview based on the physical 240×286 profile, and explicit one-shot time sync. The current batch adds a separate off-by-default opt-in for one clock update after reading the exact LY716/V09708/01/MI RC identity. It uses the existing packed-time codec and UART ACK path, has no retry, and does not reproduce other reference-app setup writes. Pure gate tests are added; Android Actions verification is pending. Automatic operation still needs a physical test. Face upload remains blocked by the missing H22/LY726 image/font package and unverified transfer completion.
+
 ## 0. Physical evidence baseline (verified)
 Latest user-supplied T700-Companion-20261115-0109.zip was inspected byte-for-byte:
 - version 0.2.0, physical watch connected, 8 GATT service entries

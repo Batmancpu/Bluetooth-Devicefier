@@ -1,6 +1,6 @@
 # Test matrix — 2026-12-04
 ## Current checkpoint
-Latest previously verified main source `4ce918dc23bb01df9854af62c4d41831ec321fe4` passed debug Actions run `47353386896` (23 annotated unit tests, debug assembly, manifest/signature/alignment checks and artifact upload). The current UI-navigation change is pending its Actions run. It reorganizes the screen into Watch, Wallpaper and Diagnostics destinations and keeps Copy report in the header; there is no automated Compose UI test yet. Owner reports time sync works; the latest diagnostic export did not attempt time sync, and no raw ACK bytes were included.
+Latest verified main source `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b` passed debug Actions run `47356949220` (23 annotated JUnit cases, debug assembly, compiled manifest, signature/alignment checks and artifact upload). The current code change adds an off-by-default automatic time-sync preference with a pure exact-identity/idle/once-per-connection policy; three unit tests were added. Its matching Actions run is pending. Owner reports manual time sync works; the supplied latest diagnostic JSON itself says `Not attempted`, so automatic time sync still needs physical validation. No raw ACK fixture was supplied.
 
 Latest compiled source c6c6edf723def697babac508687bb869511475b1: GitHub Actions run 47297634054 SUCCESS, debug unit test task (17 annotated tests in source), APK assembly, signature and alignment checks, metadata and artifact upload passed. Artifact 15821739063, debug only. Archive digest d2a160b10126a284e32881e88f591327e1d6dbaf7bb33296fe35f2a0152d728d (ZIP, not APK digest).
 Release foundation source ef1522b8038c3920b7a0a8bddec76151f51da884: run 47296712015 SUCCESS for release tests/lint/unsigned assembly, publish skipped. Earlier run 47296338473 failed lint and was repaired. Latest runtime source still requires release-mode validation.
@@ -12,16 +12,17 @@ Release foundation source ef1522b8038c3920b7a0a8bddec76151f51da884: run 47296712
 | OTA activity excluded | Allowlist unit tests | No firmware operations performed |
 | Time encoder, timezone, DST, leap years | Fixtures | Pending |
 | Time ACK validation | Synthetic good/rejected/malformed fixtures | Owner reports successful time sync/ACK; raw ACK fixture not supplied |
+| Automatic time-sync gate | Pure tests for preference, exact identity, connection, idle state and one attempt per connection; Actions pending | Automatic sync not physically tested; manual sync is owner-reported successful |
 | T700 display profile parser | Physical split response fixture: 240×286, H22/LY726, config 0, algorithm 2 | User-provided response; offline unit test |
 | Crop target dimensions | Exact physical 240×286 fallback plus live query dimensions | Offline test; actual photo UI interaction pending |
-| Watch/Wallpaper/Diagnostics navigation and header report copy | Source compile/build in pending Actions run; no Compose UI harness | OPPO screen-size, bottom-nav, rotation and picker-return checks pending |
+| Watch/Wallpaper/Diagnostics navigation and header report copy | Debug Actions run 47356949220 passed; no Compose UI harness | OPPO screen-size, bottom-nav, rotation and picker-return checks pending |
 | GATT read/write/descriptor lifecycle | Compiles; no integration simulator yet | Pending |
 | Notifications, calls, health, watch-face transfer | Not implemented | Pending |
 | Permission audit | Debug compiled manifest no INTERNET/no listener | Android 15 Play Protect acceptance pending |
 | Earbud isolation | Exact-name tests and source review | Actual audio playback test pending |
 | Signing identity | Permanent certificate pinned; signed v0.4.2 verified | Owner confirmed private backup |
 ## Minimal watch test
-Keep earbuds playing; launch companion, grant Nearby Devices only, scan, select exact T700, connect, compare manufacturer/firmware/hardware/model and battery, enable temporary battery/UART subscriptions. Only if exact identity is shown and owner wants to proceed, tap Set watch time — explicit test once; compare displayed time with phone and record ACK or timeout. Do not retry repeatedly or change other settings. Test out-of-range, Bluetooth off and explicit disconnect. Never disable Play Protect; if installer blocks it report dialog. No raw private capture unless user opts in.
+Keep earbuds playing; launch companion, grant Nearby Devices only, scan, select exact T700, connect, compare manufacturer/firmware/hardware/model and battery. With automatic time sync OFF, the manual one-shot remains available after UART observation. To test automatic sync, enable its switch only after the exact identity is visible; confirm one clock update and the displayed time, then reconnect once while enabled and confirm only one update for that connection. Turn it off and reconnect once to confirm no automatic clock write occurs. Do not retry repeatedly or change other settings. Test out-of-range, Bluetooth off and explicit disconnect. Never disable Play Protect; if installer blocks it report dialog. No raw private capture unless user opts in.
 
 
 ### Verified first production release — v0.4.0

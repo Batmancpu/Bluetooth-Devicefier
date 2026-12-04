@@ -1,10 +1,10 @@
 # Feature parity — APK inventory and current implementation, 2026-12-04
-APK class/manifest presence is not proof of active watch support. Except standard battery/device identity, target support and acknowledgement remain unverified. No new runtime features shipped in this research batch.
+APK class/manifest presence is not proof of active watch support. Except standard battery/device identity and owner-reported manual clock sync, target support and acknowledgement remain unverified. Automatic clock sync below is newly implemented behind explicit opt-in; its device behavior awaits testing.
 | Feature | APK evidence | Target / implementation / tests |
 |---|---|---|
 | Discovery, connection | BleManager, BluetoothLeService, BaseLeService | Implemented; physical connection confirmed in owner reports; reconnection matrix pending |
 | Battery, identity | Profile standard 180F/180A | Implemented; physically read in owner reports |
-| Time/date | SDKCmdMannager.synchronTime / SendData | Implemented; user reports successful physical sync; no automatic retry |
+| Time/date | SDKCmdMannager.synchronTime / SendData; BaseLeService connection setup | Manual sync is owner-reported physically working. Optional automatic sync now sends one exact-profile update after identity reads; off by default, no retry, unit-tested gate; automatic device validation pending |
 | Notifications, WhatsApp/SMS | NotifyService, MessageSettingActivity, getSendPushRemindValue | Android opt-in permission and target encoding pending; no forwarding |
 | Incoming call | getSetCallRemindValue | Call detection consent, target callback pending |
 | Contacts | SynContractsActivity, getSynContractValue | Target unknown; permission not requested |
@@ -20,7 +20,7 @@ APK class/manifest presence is not proof of active watch support. Except standar
 | Accounts, payments, social, cloud maps, voice chat | RegisterActivity, PayQrcodeActivity, SportMapActivity, SpeakUserListActivity | Excluded unless genuine owner-approved feature |
 | OTA/reset | multiple OTA screens and SDKs | Prohibited |
 
-Current status labels: connection/battery/device info have owner-supplied physical evidence; time sync is owner-reported physically working; the crop editor and protocol parser are CI/offline tested only; face upload, notifications/calls to watch, settings, health data and history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
+Current status labels: connection/battery/device info have owner-supplied physical evidence; manual time sync is owner-reported physically working; the new automatic path is implementation/CI pending and not physically tested; the crop editor and protocol parser are CI/offline tested only; face upload, notifications/calls to watch, settings, health data and history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
 
 
 ### 2026-12-04 — physical time sync and offline face editor
