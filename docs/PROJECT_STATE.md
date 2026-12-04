@@ -212,3 +212,5 @@ Added FitProTimeCodec and seven fixed-vector JUnit tests (minimum/maximum year, 
 
 ### Release foundation batch
 Offline codec commit 1e3959e3373ec0b87805360cd37c5ebcc6a067f2 succeeded in Actions run 47295567214; tests, assemble, debug signature/alignment and artifact upload all passed. Added signed release workflow, fail-closed signing/verification script and owner setup docs. No production signing key or credentials available; no key generated or release published. Unsigned workflow validation pending CI. No device operation. Next complete this batch CI then harden BLE, implement safe time test only after acknowledgement/handshake review, and obtain owner-controlled signing setup.
+
+Release foundation validation run 47296338473 FAILED at lintRelease (CoarseFineLocation, AndroidManifest.xml). Repair: add ACCESS_COARSE_LOCATION only up to API 30 alongside existing legacy fine location and request both only on API <=30; update signing permission allowlist. Android 31+ remains Nearby Devices only. No lint bypass. CI rerun pending.

@@ -37,7 +37,7 @@ grep -Fx "targetSdkVersion:'35'" "$work/badging.txt"
 # Deny any permission beyond the watch-only baseline, including transitive additions.
 while IFS= read -r permission; do
   case "$permission" in
-    android.permission.BLUETOOTH|android.permission.BLUETOOTH_ADMIN|android.permission.ACCESS_FINE_LOCATION|android.permission.BLUETOOTH_SCAN|android.permission.BLUETOOTH_CONNECT|io.github.batmancpu.watchcompanion.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
+    android.permission.BLUETOOTH|android.permission.BLUETOOTH_ADMIN|android.permission.ACCESS_FINE_LOCATION|android.permission.ACCESS_COARSE_LOCATION|android.permission.BLUETOOTH_SCAN|android.permission.BLUETOOTH_CONNECT|io.github.batmancpu.watchcompanion.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
     *) echo "Unexpected permission: $permission" >&2; exit 1 ;;
   esac
 done < <(sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" "$work/permissions.txt")

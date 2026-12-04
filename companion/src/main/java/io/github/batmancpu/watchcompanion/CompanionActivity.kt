@@ -97,7 +97,7 @@ class CompanionActivity : ComponentActivity() {
     private fun permissionList(): Array<String> =
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
             Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT
-        ) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        ) else arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
     private fun hasPermissions() =
         permissionList().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     private fun withPermissions(action: () -> Unit) {
