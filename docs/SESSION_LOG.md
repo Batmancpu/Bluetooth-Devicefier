@@ -157,3 +157,6 @@ Owner authorized full independent T700 companion feature parity and permanent si
 
 ### Offline time codec batch
 Added FitProTimeCodec and seven fixed-vector JUnit tests (minimum/maximum year, leap day, explicit India timezone, DST and two out-of-range cases). Independently calculated expected packed vectors using Python. No Android SDK/Kotlin compiler available locally; CI required. This is an offline codec only, not a watch time-setting feature. No transport or UI write enabled. Main parent 86af3e9382de981168217d0c6aa9da7fec628c5a was documentation-only and did not trigger path-filtered CI. Next: poll this code batch CI; trace acknowledgement and device capability path before enabling a user-initiated write. No hardware operations or signing changes.
+
+### Release foundation batch
+Offline codec commit 1e3959e3373ec0b87805360cd37c5ebcc6a067f2 succeeded in Actions run 47295567214; tests, assemble, debug signature/alignment and artifact upload all passed. Added signed release workflow, fail-closed signing/verification script and owner setup docs. No production signing key or credentials available; no key generated or release published. Unsigned workflow validation pending CI. No device operation. Next complete this batch CI then harden BLE, implement safe time test only after acknowledgement/handshake review, and obtain owner-controlled signing setup.
