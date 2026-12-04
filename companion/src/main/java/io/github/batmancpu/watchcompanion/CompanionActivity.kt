@@ -4,6 +4,9 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.graphics.Bitmap
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -47,10 +50,14 @@ class CompanionActivity : ComponentActivity() {
     private var deferredAction: (() -> Unit)? = null
     private var activeExperiment by mutableStateOf<ActiveExperiment?>(null)
     private val results = mutableStateListOf<ExperimentResult>()
-    private var faceUri by mutableStateOf<Uri?>(null)
+    private var faceBitmap by mutableStateOf<Bitmap?>(null)
+    private var faceCrop by mutableStateOf(FaceCrop())
+    private var imageLoading by mutableStateOf(false)
+    private var imageGeneration = 0
     private var faceSource by mutableStateOf<FaceSource?>(null)
-    private var faceWidth by mutableStateOf("240")
-    private var faceHeight by mutableStateOf("280")
+    private val faceWidth = FaceLab.PREVIEW_WIDTH.toString()
+    private val faceHeight = FaceLab.PREVIEW_HEIGHT.toString()
+    private val appVersion by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown" }
     private var phoneClock by mutableStateOf("Not checked yet")
 
     private val permissions = registerForActivityResult(
@@ -74,15 +81,28 @@ class CompanionActivity : ComponentActivity() {
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            try {
-                val inspected = FaceLab.inspect(contentResolver, uri)
-                faceUri = uri
-                faceSource = inspected
-                note("Image " + inspected.width + " × " + inspected.height +
-                    " selected. Nothing has been sent to the watch.")
-            } catch (e: Exception) {
-                note("Image inspection failed: " + (e.message ?: e.javaClass.simpleName))
-            }
+            val generation = ++imageGeneration
+            imageLoading = true
+            Thread {
+                try {
+                    val decoded = FaceLab.decode(contentResolver, uri)
+                    runOnUiThread {
+                        if (generation != imageGeneration || isDestroyed) { decoded.recycle(); return@runOnUiThread }
+                        faceBitmap = decoded
+                        faceSource = FaceSource(decoded.width, decoded.height)
+                        faceCrop = FaceCrop()
+                        imageLoading = false
+                        note("Image selected. Nothing sent to watch.")
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        if (generation == imageGeneration && !isDestroyed) {
+                            imageLoading = false
+                            note("Image load failed: " + e.javaClass.simpleName)
+                        }
+                    }
+                }
+            }.start()
         }
     }
     private val saveFace = registerForActivityResult(
@@ -134,7 +154,8 @@ class CompanionActivity : ComponentActivity() {
     }
 
     private fun exportFace(uri: Uri) {
-        val source = faceUri ?: run { note("Choose an image."); return }
+        val source = faceBitmap ?: run { note("Choose an image."); return }
+        val crop = faceCrop
         val w = faceWidth.toIntOrNull() ?: 0
         val h = faceHeight.toIntOrNull() ?: 0
         if (!FaceLab.supportedSize(w, h)) {
@@ -144,7 +165,7 @@ class CompanionActivity : ComponentActivity() {
         Thread {
             try {
                 contentResolver.openOutputStream(uri, "w")?.use {
-                    FaceLab.renderPng(contentResolver, source, it, w, h)
+                    FaceLab.renderPng(source, it, w, h, crop)
                 } ?: error("Cannot open output")
                 runOnUiThread { note("Offline PNG generated; no watch upload was attempted.") }
             } catch (e: Exception) {
@@ -161,10 +182,11 @@ class CompanionActivity : ComponentActivity() {
         val image = faceSource
         val w = faceWidth
         val h = faceHeight
+        val crop = faceCrop
         Thread {
             try {
                 contentResolver.openOutputStream(uri, "w")?.use {
-                    writeExport(it, state, packets, raw, tests, logs, image, w, h)
+                    writeExport(it, state, packets, raw, tests, logs, image, w, h, crop)
                 } ?: error("Cannot open output")
                 runOnUiThread { note("Feature test ZIP exported. Review before sharing.") }
             } catch (e: Exception) {
@@ -172,6 +194,31 @@ class CompanionActivity : ComponentActivity() {
             }
         }.start()
     }
+    private fun copyDiagnostics() {
+        val buffer = java.io.ByteArrayOutputStream()
+        writeExport(buffer, client.snapshot(), client.events(), includeWatchPayloads,
+            results.toList(), messages.toList(), faceSource, faceWidth, faceHeight, faceCrop)
+        val report = JSONObject()
+        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(buffer.toByteArray())).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name.endsWith(".json")) {
+                    val content = zip.readBytes().toString(Charsets.UTF_8)
+                    report.put(entry.name.removeSuffix(".json"), org.json.JSONTokener(content).nextValue())
+                }
+                zip.closeEntry()
+            }
+        }
+        val clip = ClipData.newPlainText("T700 diagnostics", report.toString(2))
+        if (Build.VERSION.SDK_INT >= 24) {
+            clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+        }
+        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        note("Diagnostics copied. Paste into chat; review before sharing.")
+    }
+
     private fun writeExport(
         output: OutputStream,
         state: WatchState,
@@ -180,10 +227,10 @@ class CompanionActivity : ComponentActivity() {
         tests: List<ExperimentResult>,
         log: List<String>,
         source: FaceSource?,
-        width: String, height: String
+        width: String, height: String, crop: FaceCrop
     ) {
         val info = JSONObject()
-            .put("app", "T700 Companion 0.3.1")
+            .put("app", "T700 Companion " + appVersion)
             .put("connection", state.connection)
             .put("battery_percent", state.battery ?: JSONObject.NULL)
             .put("services", state.serviceCount)
@@ -192,7 +239,8 @@ class CompanionActivity : ComponentActivity() {
             .put("watch_notification_channels", JSONObject(state.packetCounts))
             .put("watch_notifications_enabled", state.listening)
             .put("raw_watch_payload_included", includeRaw)
-            .put("vendor_commands_sent", 0)
+            .put("time_sync_result", state.timeResult)
+            .put("time_sync_pending", state.timePending)
             .put("bluetooth_address_included", false)
         val received = JSONArray()
         packets.forEach { p ->
@@ -218,6 +266,10 @@ class CompanionActivity : ComponentActivity() {
             .put("input_height", source?.height ?: JSONObject.NULL)
             .put("preview_width", width)
             .put("preview_height", height)
+            .put("crop_zoom", crop.zoom.toDouble())
+            .put("crop_x", crop.x.toDouble())
+            .put("crop_y", crop.y.toDouble())
+            .put("resolution_verified", false)
             .put("watch_face_upload_attempted", false)
             .put("watch_face_protocol_verified", false)
         ZipOutputStream(output).use { zip ->
@@ -227,13 +279,13 @@ class CompanionActivity : ComponentActivity() {
                 zip.closeEntry()
             }
             put("README.txt", """
-                T700 Companion 0.3.0 feature-test report.
+                T700 Companion feature-test report.
                 Only selected-watch Bluetooth notifications are recorded; raw payloads OFF
                 by default. Raw watch payloads may contain sensitive information.
                 No Android Notification Listener or sensitive phone permissions are included.
                 No SMS/call/message content or metadata is accessed.
                 Temporal packet correlation does not prove proprietary command semantics.
-                No vendor application writes, watch-face upload, OTA, firmware or reset.
+                Only explicit time sync can send a typed vendor command. No watch-face upload, OTA, firmware or reset.
             """.trimIndent())
             put("companion-state.json", info.toString(2))
             put("watch-notification-events.json", received.toString(2))
@@ -243,6 +295,7 @@ class CompanionActivity : ComponentActivity() {
         }
     }
     override fun onDestroy() {
+        imageGeneration++
         if (::client.isInitialized) client.close()
         super.onDestroy()
     }
@@ -256,7 +309,7 @@ class CompanionActivity : ComponentActivity() {
             Spacer(Modifier.height(8.dp))
             Text("T700 COMPANION", style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold)
-            Text("Hardware-safe feature lab · 0.3.1")
+            Text("Hardware-safe companion · " + appVersion)
             Text("Only the observed T700 watch is selectable. Earbuds are ignored, and " +
                 "no guessed vendor commands or sensitive phone permissions are used.")
             Section("1 · Connect") {
@@ -346,22 +399,12 @@ class CompanionActivity : ComponentActivity() {
                 }
             }
             Section("6 · Offline watch-face preparation") {
-                Text("Crop a local image to a PNG preview. Output dimensions are USER-SELECTED " +
-                    "and not verified for this watch; it does not upload a watch face.")
-                Button(onClick = { chooseFace.launch("image/*") }) { Text("Choose phone image") }
-                Text(faceSource?.let { "Image: " + it.width + " × " + it.height }
-                    ?: "No image selected")
-                OutlinedTextField(
-                    value = faceWidth, onValueChange = { if (it.length <= 4) faceWidth = it },
-                    label = { Text("Preview width (64–640)") }, singleLine = true)
-                OutlinedTextField(
-                    value = faceHeight, onValueChange = { if (it.length <= 4) faceHeight = it },
-                    label = { Text("Preview height (64–640)") }, singleLine = true)
-                Button(
-                    enabled = faceUri != null && FaceLab.supportedSize(
-                        faceWidth.toIntOrNull() ?: 0, faceHeight.toIntOrNull() ?: 0),
-                    onClick = { saveFace.launch("T700-offline-face-preview.png") }
-                ) { Text("Export preview PNG — NO watch upload") }
+                Text("Preview estimate: 240 × 285 pixels. Exact hardware resolution is not yet read from the watch. Preview shape based on your photos; no upload.")
+                Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) { Text(if (imageLoading) "Loading…" else "Choose phone image") }
+                WatchFacePreview(faceBitmap, faceCrop) { faceCrop = it }
+                Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")
+                Button(enabled = faceBitmap != null && !imageLoading,
+                    onClick = { saveFace.launch("T700-offline-face-preview.png") }) { Text("Export cropped PNG — no watch upload") }
             }
             Section("7 · Local export and privacy") {
                 Row {
@@ -371,13 +414,14 @@ class CompanionActivity : ComponentActivity() {
                 }
                 Text("Off by default. Raw watch packets may contain private data. " +
                     "Phone events never contain message contents or identifiers.")
+                Button(onClick = { copyDiagnostics() }) { Text("Copy diagnostic report") }
                 Button(onClick = {
                     save.launch("T700-Companion-" +
                         SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip")
                 }) { Text("Export feature test ZIP") }
             }
             Section("8 · Proprietary features not yet enabled") {
-                Text("Time sync, notifications and calls TO watch, health/step history, alarms, " +
+                Text("Notifications and calls TO watch, health/step history, alarms, " +
                     "find watch and watch-face upload need verified HiWatchPro commands.")
                 Text("Never guess application writes; no OTA, firmware flash or reset.")
             }
