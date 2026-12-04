@@ -11,3 +11,5 @@ Separate getTimeStamp encodes epoch seconds and raw timezone offset seconds as t
 SendData has named handlers for alarm, find, camera, language, push, call reminder, brightness, DND, sedentary, sleep, health measurement, contacts, weather, files and dial operations. Presence only; exact packets and device capabilities not verified. BaseReceiveData has dispatch methods Setting, Sport, AlarmLists, DeviceControlApp and dial handlers. No unknown writes, OTA, reset, arbitrary flash or automatic setting sync.
 
 Resource table resolution confirms Profile.uartServiceUUID = 6e400001-b5a3-f393-e0a9-e50e24dcca9d and uartServiceUUID2 = 6e400801-b5a3-f393-e0a9-e50e24dcca9d. The physical watch matches the first normal UART service, not merely a similar characteristic. Firmware capability dispatch and device-level ACK remain unverified.
+
+Offline codec implemented in FitProTimeCodec with fixed known-vector unit tests. Explicit zone conversion handles local DST; no date wrapping permitted. No runtime caller and no hardware writes. CI must pass before considering the codec tested.
