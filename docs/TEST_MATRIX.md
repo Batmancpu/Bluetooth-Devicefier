@@ -39,3 +39,7 @@ v0.4.1 released from 79572498835f51f8b488f95d7800f3afe65e0947, debug 47304496269
 
 ### v0.4.2 verified publication
 Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signed run 47305100882 both SUCCESS. Publish job 144947100793 passed permanent certificate verification/package version 7, public nonprerelease v0.4.2; APK 6535478 bytes, SHA256 99340855b1532f08513c5bf24aa079df054109cd2a5af3fbdcb467d81555c124. 22 annotated test cases; release lint passed. Physical display metadata response and real photo picker/crop validation pending. Owner should connect, opt in to UART observation, request display dimensions once, test photo selection/crop, copy diagnostics and paste privately. No firmware or face upload. https://github.com/Batmancpu/Bluetooth-Devicefier/releases/tag/v0.4.2
+
+
+### 2026-12-04 — offline dial transfer encoder batch
+Added synthetic coverage for config-bit chunk selection, one-based sequence, big-endian additive checksums, finish length/sum fields and invalid bounds. No BLE execution path exists. CI result is pending; do not count this batch as compiled until its matching Actions run succeeds. Physical transfer remains untested and disabled.

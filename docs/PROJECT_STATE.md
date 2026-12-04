@@ -5,7 +5,7 @@
 **Primary branch:** main  
 **Active application:** T700 Companion
 **Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
-**Latest verified main commit:** `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b` (Actions run `47356949220` SUCCESS)
+**Latest verified main commit:** `877a343c555a8d852e5777b5fe86d7ae2b1845e6` (Actions run `47361486592` SUCCESS)
 
 ## Current authoritative objective — 2026-12-04
 
@@ -15,7 +15,7 @@ Safety constraints remain absolute: never send guessed commands; never use OTA/D
 
 Latest user evidence: the actual watch reports 240×286 pixels, watch model H22, main model LY726, config 0, algorithm 2. The user reports that time synchronization works on the watch. The latest supplied diagnostic export's time-sync field says “Not attempted” for that session, so preserve the distinction. See `docs/DEVICE_PROFILE.md` and `docs/PROTOCOL_RESEARCH.md`.
 
-Main commit `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b` reorganizes the app into Watch, Wallpaper and Diagnostics destinations and puts Copy report in the header. Debug Actions run `47356949220` passed with 23 unit tests, APK assembly, package/manifest/signature/alignment checks and artifact upload. Current source batch adds an off-by-default, exact-identity-gated automatic time-sync setting; it sends one clock packet per connection only after explicit preference opt-in, with no retry and no event-payload storage by default. Three policy tests have been added. This commit's Android Actions result is pending. Local Gradle/Android SDK are unavailable. No physical watch operation was performed by the agent.
+Main commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6` adds an off-by-default, exact-identity-gated automatic time-sync setting. It sends one clock packet per connection only after explicit preference opt-in, with no retry and no event-payload storage by default. GitHub Actions run `47361486592` passed, including the unit-test/build and APK verification job. Automatic clock behavior remains physically untested. The next batch adds offline-only normal dial data/finish frame encoders and synthetic fixtures; it does not connect to BLE. Local workspace execution is unavailable at present; use the matching GitHub Actions result for verification. No watch operation was performed by the agent.
 
 Historical sections below are preserved for audit. Their earlier statements about project scope, APK availability, dimensions, signing and feature status are superseded by this current snapshot and later dated entries.
 
@@ -32,8 +32,8 @@ Keep the companion offline-first and owner-controlled. Implement only T700 featu
 - Canonical repository: `Batmancpu/brrWatch`; primary branch `main`.
 - Active Android module: `companion/`, Kotlin and Jetpack Compose, minSdk 26 / targetSdk 35, package `io.github.batmancpu.watchcompanion`.
 - Latest release: signed v0.4.2, versionCode 7; permanent owner signing identity retained.
-- Latest verified main: `7d9ada9a6ec47d8529916f977fbeecfa7c03e03b`; matching debug Actions run `47356949220` passed.
-- Current code batch adds optional automatic time sync; its Actions run is pending.
+- Latest verified main: `877a343c555a8d852e5777b5fe86d7ae2b1845e6`; matching Actions run `47361486592` passed.
+- Current batch adds offline-only dial data/finish frame encoders; no BLE call site or upload UI is added; matching Actions result is pending.
 
 ## 4. User environment and constraints
 
@@ -243,3 +243,7 @@ v0.4.1 released from 79572498835f51f8b488f95d7800f3afe65e0947, debug 47304496269
 
 ### v0.4.2 verified publication
 Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signed run 47305100882 both SUCCESS. Publish job 144947100793 passed permanent certificate verification/package version 7, public nonprerelease v0.4.2; APK 6535478 bytes, SHA256 99340855b1532f08513c5bf24aa079df054109cd2a5af3fbdcb467d81555c124. 22 annotated test cases; release lint passed. Physical display metadata response and real photo picker/crop validation pending. Owner should connect, opt in to UART observation, request display dimensions once, test photo selection/crop, copy diagnostics and paste privately. No firmware or face upload. https://github.com/Batmancpu/Bluetooth-Devicefier/releases/tag/v0.4.2
+
+
+## 2026-12-04 — offline normal dial transfer frame batch
+The current source change adds typed offline frame encoders for 0x1F/key 0x01 data chunks and key 0x03 finish, plus synthetic vector and bounds tests. The APK-derived config rule is 120 bytes when config bit 1 is set and 200 otherwise. These primitives are not called by the BLE layer. The device-specific start package, H22/LY726 font/template, native image conversion, status-reply parsing, transfer flow control and physical acceptance remain unresolved. Do not enable or send a face upload.

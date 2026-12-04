@@ -2,7 +2,7 @@
 Updated 2026-11-15. Active module: companion/ only. WatchProbe retired from main.
 
 ## Current implementation checkpoint — 2026-12-04
-The app includes Watch, Wallpaper and Diagnostics destinations, one-tap report copy, an interactive crop preview based on the physical 240×286 profile, and explicit one-shot time sync. The current batch adds a separate off-by-default opt-in for one clock update after reading the exact LY716/V09708/01/MI RC identity. It uses the existing packed-time codec and UART ACK path, has no retry, and does not reproduce other reference-app setup writes. Pure gate tests are added; Android Actions verification is pending. Automatic operation still needs a physical test. Face upload remains blocked by the missing H22/LY726 image/font package and unverified transfer completion.
+The app includes Watch, Wallpaper and Diagnostics destinations, one-tap report copy, an interactive crop preview based on the physical 240×286 profile, and explicit one-shot time sync. The verified time-sync batch is commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6`; Actions run `47361486592` passed. The setting remains off by default and automatic operation still needs a physical test. The next batch adds offline-only normal dial data/finish framing and synthetic tests; it is not a watch upload implementation. Face upload remains blocked by the missing H22/LY726 image/font package and unverified transfer completion.
 
 ## 0. Physical evidence baseline (verified)
 Latest user-supplied T700-Companion-20261115-0109.zip was inspected byte-for-byte:
@@ -64,3 +64,7 @@ User reports the sideloaded v0.3.0 APK is **blocked by Google Play Protect**, an
 **Watch/earbud isolation:** BLE scanner now uses exact advertised-name scan filters (`T700Pro Max` and `T700 Pro Max`) and a second exact-name check before collecting/connecting. Connection action rejects devices not present in that scan; after GATT discovery, reject any peripheral lacking the watch's previously verified vendor service `6e400001-b5a3-f393-e0a9-e50e24dcca9d`, `FFFF` and `180F` battery service. No pairing, device-list enumeration, system-audio controls, audio-profile API use, Bluetooth adapter resets or changes to existing earbud links. Only a GATT belonging to the selected watch is closed. No hardware test by agent; actual device's name/services were previously observed.
 **Version:** `T700 Companion v0.3.1`, versionCode 4, package unchanged `io.github.batmancpu.watchcompanion`, still CI-generated debug signed. Certificate can differ across CI builds; may require uninstall of earlier 0.2.0/0.3.0 debug APK before installing. Removal of the listener **does not guarantee** Play Protect installation acceptance, as APK reputation and other checks exist. Capture the exact wording or screenshot of any remaining Play Protect block and use Google's official developer appeal/review process if incorrect. Tests/build pending CI at this entry.
 
+
+
+## 2026-12-04 — safe transfer research checkpoint
+Offline data/finish frame encoders are being added behind no runtime call site. Upload stays blocked until the exact target font/template and native image conversion are reproduced, then status frames and bounded recovery can be tested offline and the normal dial mechanism can be distinguished from firmware/DFU. The user-visible crop remains preview/export only.

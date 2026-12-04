@@ -222,3 +222,13 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Validation:** `git diff --check` passed. The local environment has no Gradle, Kotlin compiler or Android SDK, so unit tests/Android build are not locally runnable. GitHub Actions for this code commit are pending. No Bluetooth device or physical watch operation was performed by the agent.
 
 **Next:** poll the matching Actions run to completion, repair any failures using its logs, and then continue with a separate safe implementation/research batch. Do not turn on automatic sync during development or claim physical validation.
+
+
+## 2026-12-04 — offline normal dial transfer frame batch
+**Starting point:** verified main `877a343c555a8d852e5777b5fe86d7ae2b1845e6`; its Actions run `47361486592` completed successfully. Automatic time sync is implemented behind explicit opt-in but has not been physically tested.
+
+**Scope:** add typed, offline-only encoders for the APK-derived normal dial data and finish frames, with synthetic unit fixtures. Data chunk limit follows config bit 1 (120 bytes if set, 200 otherwise); chunks use one-based big-endian u16 sequence and big-endian low-16 additive byte sum; finish uses big-endian u32 byte length and additive byte sum. No BLE call site, upload control, status parser, image format or target package is added.
+
+**Safety and evidence:** encoding details are derived from the supplied HiWatch Pro 1.3.79 static path and corroborated protocol notes, not from a transfer on this physical watch. The T700 H22/LY726 font/template and JNI pixel conversion are absent; no transfer is safe to attempt. No watch packet was sent.
+
+**Validation at commit time:** this environment's local execution service is disconnected. The matching GitHub Actions run is required to compile and execute the complete JUnit suite before the batch is treated as verified. Synthetic tests are not physical validation.

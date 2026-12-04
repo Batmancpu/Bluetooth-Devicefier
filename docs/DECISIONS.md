@@ -102,3 +102,10 @@ This file records durable choices. Add new decisions with date, status, rational
 
 ### D-022: Automatic clock sync requires separate user opt-in (2026-12-04)
 **Status:** Accepted. **Decision:** Add an off-by-default preference that sends one packed local-time command only after reading exact identity LY716/V09708/01/MI RC. Enable the known UART ACK CCCD only as needed; do not persist raw ACK bytes or retry. Preserve the existing manual one-shot. **Evidence:** The supplied HiWatch Pro APK calls its time-sync method twice after firmware identification on the accepted setup path; owner reports the manual command and ACK work on the physical T700. **Rationale:** Automatic clock correction is useful and already behavior in the reference app, while a separate explicit toggle, exact identity gate, one packet and no retry minimize unintended writes. **Consequence:** Enabling it may send immediately if the verified watch is connected, then once per future connection. It remains unverified on physical hardware until a user confirms the watch's displayed time; disabling the preference prevents future automatic writes. No other reference initialization commands are copied.
+
+
+## 2026-12-04 — D-023: Keep dial-transfer encoders offline until package proof
+**Status:** Accepted  
+**Decision:** Implement independently testable normal data/finish frame primitives, but do not connect them to the BLE client or expose an upload action until the complete H22/LY726 package and target-specific status/completion path are established.  
+**Rationale:** The physical display profile is known, while the required model font and native image conversion are missing and transfer completion has not been observed.  
+**Consequence:** Synthetic encoder tests do not authorize a physical transfer. Do not add or test any guessed start packet, OTA/DFU command, arbitrary flash write, or unbounded retry.
