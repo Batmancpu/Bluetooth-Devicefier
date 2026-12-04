@@ -31,10 +31,11 @@ internal object FitProDialTransferCodec {
      * Encode one normal dial data step: big-endian 1-based sequence, raw bytes, then the
      * big-endian low 16 bits of the unsigned additive byte sum.
      */
-    fun encodeDataChunk(sequence: Int, bytes: ByteArray): ByteArray {
+    fun encodeDataChunk(config: Int, sequence: Int, bytes: ByteArray): ByteArray {
+        val maximumChunkBytes = chunkLimit(config)
         require(sequence in 1..MAX_SEQUENCE) { "Sequence must be a non-zero unsigned 16-bit value" }
         require(bytes.isNotEmpty()) { "Dial data chunk must not be empty" }
-        require(bytes.size <= DEFAULT_CHUNK_BYTES) { "Dial data chunk exceeds the APK's largest chunk" }
+        require(bytes.size <= maximumChunkBytes) { "Dial data chunk exceeds the configured chunk limit" }
 
         val checksum = unsignedByteSum(bytes) and 0xffffL
         val payload = ByteArray(2 + bytes.size + 2)

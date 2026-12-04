@@ -29,3 +29,7 @@ Owner reports time sync works on T700Pro Max; screenshot shows connected LY716/V
 
 ### 2026-12-04 — dial transfer status update
 Normal dial data/finish framing now has offline typed encoder coverage pending the matching CI run. This is **IMPLEMENTED — OFFLINE/CI TESTED** only after that run passes; it does not add a transfer feature. Face upload remains **BLOCKED BY SPECIFIC EVIDENCE**: no H22/LY726 font/template, JNI converter output format, validated response parser or physical completion evidence.
+
+
+### 2026-12-04 — config-specific offline frame limit
+The data-frame encoder now enforces the 120- or 200-byte maximum selected by the config byte, with exact boundary tests. This improves the offline protocol primitive only; custom-face transfer remains unavailable and physically unverified.

@@ -76,3 +76,7 @@ The generic frame wrapper is the reference `SendData.getProtocol` format: `CD`, 
 The companion adds offline encoders and synthetic vectors for those two frame types only. They have no BLE caller. No start frame is encoded because the target-specific custom-face start fields and font/template package are not yet complete. No response/status decoder is enabled because the target response framing and progression/timeout behavior are not validated on V09708. This code is a reusable protocol primitive, not evidence that a user image can be transferred.
 
 **Still unknown:** H22/LY726 font binary and provenance; JNI converter pixel byte order/quantization/orientation; complete generated package; target-specific start metadata; response reassembly/status position; safe timeout and bounded recovery; visual confirmation. Face upload remains disabled and no OTA/DFU or FFFF/FF11/FF22 operation is allowed.
+
+
+### Config-specific encoder safety correction — 2026-12-04
+The offline data encoder takes the watch-reported config byte and enforces its selected 120-byte limit when bit 1 is set, or 200 bytes otherwise. The frame still carries one-based BE u16 sequence, data and BE low-16 additive sum. This bounds encoding to the corresponding APK-derived format. It does not establish that the physical H22/LY726 watch accepts a transfer.

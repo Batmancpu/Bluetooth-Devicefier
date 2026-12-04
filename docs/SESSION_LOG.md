@@ -232,3 +232,13 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Safety and evidence:** encoding details are derived from the supplied HiWatch Pro 1.3.79 static path and corroborated protocol notes, not from a transfer on this physical watch. The T700 H22/LY726 font/template and JNI pixel conversion are absent; no transfer is safe to attempt. No watch packet was sent.
 
 **Validation at commit time:** this environment's local execution service is disconnected. The matching GitHub Actions run is required to compile and execute the complete JUnit suite before the batch is treated as verified. Synthetic tests are not physical validation.
+
+
+## 2026-12-04 — enforce config-specific data frame bounds
+**Previous batch:** commit `d93dedd2e8df66faffc7b3499c92270b6b807956`; Actions run `47375243757` passed the test/build, APK verification and artifact upload steps.
+
+**Review finding:** the codec exposed the APK's 120-byte versus 200-byte config rule but the encoder only rejected data above 200 bytes. That could encode a frame larger than the selected limit for config bit 1.
+
+**Change:** pass the config byte into the data encoder, apply the selected limit, and add exact-120 accepted / 121 rejected tests. Still offline only; no caller, BLE write, upload action, or watch operation.
+
+**Validation:** local execution service unavailable. Commit and poll the matching GitHub Actions test/build before proceeding; physical transfer remains disabled.

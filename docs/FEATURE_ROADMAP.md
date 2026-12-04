@@ -68,3 +68,7 @@ User reports the sideloaded v0.3.0 APK is **blocked by Google Play Protect**, an
 
 ## 2026-12-04 — safe transfer research checkpoint
 Offline data/finish frame encoders are being added behind no runtime call site. Upload stays blocked until the exact target font/template and native image conversion are reproduced, then status frames and bounded recovery can be tested offline and the normal dial mechanism can be distinguished from firmware/DFU. The user-visible crop remains preview/export only.
+
+
+### 2026-12-04 — codec bounds correction
+The offline frame encoder now applies the config-dependent 120/200-byte limit instead of only reporting it. CI for the preceding codec batch passed; this correction's CI is pending. No upload controls or BLE writes are enabled.

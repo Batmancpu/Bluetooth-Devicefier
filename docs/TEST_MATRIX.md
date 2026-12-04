@@ -43,3 +43,7 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 
 ### 2026-12-04 — offline dial transfer encoder batch
 Added synthetic coverage for config-bit chunk selection, one-based sequence, big-endian additive checksums, finish length/sum fields and invalid bounds. No BLE execution path exists. CI result is pending; do not count this batch as compiled until its matching Actions run succeeds. Physical transfer remains untested and disabled.
+
+
+### 2026-12-04 — config-specific frame bounds correction
+The prior offline frame batch passed Actions run `47375243757`. The current correction adds accepted/rejected boundary cases for config-selected chunk sizes; its build and tests are pending. No BLE or physical transfer test is appropriate until the target package/status path is confirmed.
