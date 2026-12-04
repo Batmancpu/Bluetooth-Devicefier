@@ -51,7 +51,8 @@ internal data class WatchState(
     val dialResult: String = "Not requested",
     val dialWidth: Int? = null,
     val dialHeight: Int? = null,
-    val dialInfo: FitProDialInfo.DisplayInfo? = null
+    val dialInfo: FitProDialInfo.DisplayInfo? = null,
+    val dailySummary: FitProDailySummaryCodec.Summary? = null
 )
 
 /**
@@ -744,7 +745,15 @@ internal class WatchBleClient(
         if (serviceUuid.equals(ProtocolSafety.BATTERY_SERVICE, ignoreCase = true)) {
             battery = ProtocolSafety.batteryPercent(value) ?: battery
         }
-        publish(state.copy(totalEvents = count, packetCounts = counts.toMap(), battery = battery))
+        val dailySummary = if (serviceUuid == ProtocolSafety.VENDOR_UART_SERVICE &&
+            uuid == ProtocolSafety.VENDOR_UART_NOTIFY
+        ) FitProDailySummaryCodec.parse(value) ?: state.dailySummary else state.dailySummary
+        publish(state.copy(
+            totalEvents = count,
+            packetCounts = counts.toMap(),
+            battery = battery,
+            dailySummary = dailySummary
+        ))
     }
 
     private fun scheduleTimeout(action: () -> Unit) {
@@ -775,7 +784,14 @@ internal class WatchBleClient(
             try { old.disconnect() } catch (_: Exception) {}
             try { old.close() } catch (_: Exception) {}
         }
-        publish(state.copy(connection = "Disconnected", listening = false, uartListening = false, timePending = false, dialPending = false))
+        publish(state.copy(
+            connection = "Disconnected",
+            listening = false,
+            uartListening = false,
+            timePending = false,
+            dialPending = false,
+            dailySummary = null
+        ))
     }
 
     fun close() = disconnect()

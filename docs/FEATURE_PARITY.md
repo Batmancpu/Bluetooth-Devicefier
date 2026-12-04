@@ -12,7 +12,8 @@ APK class/manifest presence is not proof of active watch support. Except standar
 | Brightness/raise-to-wake | BrightScreenActivity, getBrightScreenValue | Target semantics unknown |
 | DND/sedentary | DisturbSwitchActivity, LongsitWarnActivity | Candidate only; not implemented |
 | Alarms | AlarmActivity, getSetAlarmValue | Candidate only |
-| Heart/sleep/steps | HeartAutoActivity, MoreSleepActivity, StepNumberMoreActivity | Candidate only |
+| Steps / daily summary | `BaseReceiveData` group `0x15`, key `0x0C` | Strict read-only notification decoder and temporary UI summary implemented; offline synthetic tests; target message shape observed during fitness-screen use, but decoded values have not been compared to the watch; no request, persistence, or history sync |
+| Heart rate / sleep | HeartAutoActivity, MoreSleepActivity | Candidate only; no confirmed target decoder or implementation |
 | SpO2/blood pressure/ECG | SpoMeasureActivity, BloodMeasureActivity, ECGMeasureActivity | Target support unknown; no medical claims |
 | Fitness/history/goals | SportHistoryActivity, getSetStepValue, getSetSportTimeValue | Target data format unknown |
 | Find watch/camera/media | getSetFindMeValue, getSetCaremaValue, BaseReceiveData.DeviceControlApp | Candidate only |
@@ -20,7 +21,7 @@ APK class/manifest presence is not proof of active watch support. Except standar
 | Accounts, payments, social, cloud maps, voice chat | RegisterActivity, PayQrcodeActivity, SportMapActivity, SpeakUserListActivity | Excluded unless genuine owner-approved feature |
 | OTA/reset | multiple OTA screens and SDKs | Prohibited |
 
-Current status labels: connection/battery/device info have owner-supplied physical evidence; manual time sync is owner-reported physically working; the new automatic path is implementation/CI pending and not physically tested; the crop editor and protocol parser are CI/offline tested only; face upload, notifications/calls to watch, settings, health data and history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
+Current status labels: connection/battery/device info have owner-supplied physical evidence; manual time sync is owner-reported physically working; automatic time sync is implemented with an offline-tested gate but its automatic path still needs physical validation; the crop editor and protocol parsers are offline-tested; daily steps/distance/calories decoding is implemented with synthetic tests and awaits CI plus comparison with watch values; face upload, notifications/calls to watch, settings, other health sensors and health history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
 
 
 ### 2026-12-04 — physical time sync and offline face editor

@@ -84,3 +84,12 @@ The offline data encoder takes the watch-reported config byte and enforces its s
 
 ### Public fixture privacy note — 2026-12-04
 The current public tree no longer stores owner-supplied raw display-notification values. Parser tests use a synthetic response. Earlier published commits remain in immutable history; they are not rewritten.
+
+## Read-only daily activity summary notification — 2026-12-04
+**VERIFIED FROM ORIGINAL APK:** the exact private HiWatch Pro 1.3.79 `BaseReceiveData.ReceiverRetultData` dispatches group `0x15`, key `0x0C` to its daily summary handler. That handler skips the two-byte prefix following the eight-byte protocol header, then reads a four-byte big-endian step count, four-byte big-endian distance in meters, and two-byte big-endian calorie count. The reference UI caps steps at 100,000. No proprietary method body or owner payload is stored here.
+
+**OBSERVED ON PHYSICAL WATCH / CORROBORATED:** the owner's T700 report included watch-origin notifications on the verified normal UART notify channel while the fitness screen was opened. Their observed group/key and complete-frame size match this handler's expected daily-summary response shape. Payload values are deliberately not reproduced. The user has not compared decoded values with the watch display, so semantic accuracy on firmware V09708 is not physically confirmed.
+
+**Implementation status:** a strict pure decoder accepts only a complete 20-byte `CD` frame, group `0x15`, version `0x01`, key `0x0C`, declared frame length 20, and payload length 12. It reads metrics at absolute byte offset 10, matching the reference handler. It is called only for the normal UART notify characteristic while the user has explicitly enabled temporary event observation. The latest candidate is shown in memory until disconnect; it is neither persisted nor included in diagnostic reports. No request/write encoder was added, no data is sent to the watch, and no health-history sync is implemented.
+
+**Confidence:** decoder layout is VERIFIED FROM ORIGINAL APK; target packet group/key/channel are OBSERVED ON PHYSICAL WATCH; metric values remain CANDIDATE until compared against the watch screen. Synthetic tests cover frame identity, strict lengths, unsigned distance, step cap, and malformed/truncated data. No raw user capture is included in public tests.

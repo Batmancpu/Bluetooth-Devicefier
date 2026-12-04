@@ -416,6 +416,7 @@ class CompanionActivity : ComponentActivity() {
         }
         Section("Watch-origin Bluetooth events") {
             Text("Only the known battery and T700 notification channels are observed. No unrelated Bluetooth devices are read.")
+            Text("To check the read-only activity decoder, enable observation and open the watch's fitness screen. The matching summary, if sent, appears below.")
             Button(enabled = connected && !watch.listening,
                 onClick = { withPermissions { client.observeWatchEvents() } }) {
                 Text("Enable temporary watch notifications")
@@ -424,6 +425,14 @@ class CompanionActivity : ComponentActivity() {
             Text("Events received: " + watch.totalEvents)
             watch.packetCounts.forEach { (uuid, count) -> Text(uuid + " : " + count) }
             Text("Disconnect to stop. Clock updates are manual or separately opted in; display information is read-only.")
+        }
+        watch.dailySummary?.let { summary ->
+            Section("Watch activity summary · candidate") {
+                Text("Steps: ${summary.steps}")
+                Text("Distance: ${String.format(Locale.getDefault(), "%.2f", summary.distanceMeters / 1000.0)} km")
+                Text("Calories: ${summary.calories} kcal")
+                Text("Compare these provisional values with the watch. They are held only for this connection and are not saved or included in diagnostics.")
+            }
         }
     }
 

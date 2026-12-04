@@ -264,3 +264,12 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **History:** prior commits are immutable and this project forbids rewriting history or force-pushes. The old blob therefore remains in repository history; this batch removes it from the current branch files only. No credentials, Bluetooth address, messages or unrelated device traffic were present in the affected fixture.
 
 **Validation:** source/test and docs update only; CI is pending. No watch activity occurred.
+
+## 2026-12-04 — transient daily activity summary decoder
+**Starting point:** commit `775aae71dafaf1e03ddf65d52ca4a6c171ac48be`; Actions run `47386600005` passed. No active Actions run was found before this batch, and live `main` matched the inspected clean checkout.
+
+**Evidence:** the exact private HiWatch Pro 1.3.79 receive handler dispatches group `0x15`, key `0x0C`, skips the first two payload bytes, then decodes big-endian steps, meters and calories. The user's physical report observed this group/key on the verified UART notification channel during fitness-screen use. No user health values or raw packet bytes are copied into this repository.
+
+**Change:** add a strict 20-byte frame decoder and six synthetic tests; display a matching summary only while explicit temporary watch-event observation is enabled. Values stay in memory and clear on disconnect. The app sends no request or other command, stores no history, and excludes the values from diagnostics/logs. No watch settings, firmware or wallpaper transfer code is touched.
+
+**Acceptance boundary:** static APK source verifies the receive layout; synthetic offline tests cover shape and validation. The target event is observed but decoded values have not been compared against the watch face. The feature remains a candidate until that physical comparison. Matching Actions run is pending; no BLE/hardware operation was performed by the agent.
