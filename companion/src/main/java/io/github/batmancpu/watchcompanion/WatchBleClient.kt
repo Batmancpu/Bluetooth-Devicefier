@@ -58,6 +58,8 @@ class WatchBleClient(
     private val adapter: BluetoothAdapter?
         get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     private var scanner: BluetoothLeScanner? = null
+    private var scanCallback: ScanCallback? = null
+    private var scanGeneration = 0
     private val targets = linkedMapOf<String, WatchTarget>()
     private var gatt: BluetoothGatt? = null
     private var serial = 0
@@ -83,9 +85,10 @@ class WatchBleClient(
 
     private fun log(text: String) = onLog(text)
 
-    private val scanCallback = object : ScanCallback() {
+    private fun makeScanCallback(generation: Int) = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             handler.post {
+                if (!WatchConnectionSafety.currentScan(scanner != null, scanGeneration, generation)) return@post
                 val name = result.scanRecord?.deviceName ?: return@post
                 // Never collect or act on earbuds and other non-watch advertisements.
                 if (!WatchIdentity.matchesAdvertisedName(name)) return@post
@@ -98,7 +101,11 @@ class WatchBleClient(
             }
         }
         override fun onScanFailed(errorCode: Int) {
-            handler.post { log("Bluetooth scan failed: code " + errorCode) }
+            handler.post {
+                if (!WatchConnectionSafety.currentScan(scanner != null, scanGeneration, generation)) return@post
+                stopScan()
+                log("Bluetooth scan failed: code " + errorCode)
+            }
         }
     }
 
@@ -116,24 +123,33 @@ class WatchBleClient(
         try {
             val s = adapter?.bluetoothLeScanner ?: error("No Bluetooth LE scanner")
             scanner = s
+            val generation = ++scanGeneration
+            val cb = makeScanCallback(generation)
+            scanCallback = cb
             val watchFilters = WatchIdentity.allowedNames.map {
                 ScanFilter.Builder().setDeviceName(it).build()
             }
             s.startScan(watchFilters,
                 ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),
-                scanCallback
+                cb
             )
             log("Scanning for T700 nearby (12 seconds).")
-            handler.postDelayed({ if (scanner === s) stopScan() }, 12_000)
+            handler.postDelayed({ if (WatchConnectionSafety.currentScan(scanner === s, scanGeneration, generation)) stopScan() }, 12_000)
         } catch (e: Exception) {
-            scanner = null
+            stopScan()
             log("Scan error: " + e.javaClass.simpleName)
         }
     }
 
     fun stopScan() {
-        scanner?.let { try { it.stopScan(scanCallback) } catch (_: Exception) {} }
+        ++scanGeneration
+        val oldScanner = scanner
+        val oldCallback = scanCallback
         scanner = null
+        scanCallback = null
+        if (oldScanner != null && oldCallback != null) {
+            try { oldScanner.stopScan(oldCallback) } catch (_: Exception) {}
+        }
     }
 
     fun connect(target: WatchTarget) {
@@ -150,16 +166,19 @@ class WatchBleClient(
         stopScan()
         disconnect()
         val thisSerial = serial
+        observed.clear()
+        counts.clear()
         publish(WatchState(connection = "Connecting to " + target.name))
         try {
             val connection = target.device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
             if (connection == null) {
+                disconnect()
                 publish(WatchState(connection = "Connection failed to start"))
                 return
             }
             gatt = connection
             handler.postDelayed({
-                if (serial == thisSerial && state.connection.startsWith("Connecting")) {
+                if (WatchConnectionSafety.connectionTimedOut(serial, thisSerial, state.connection)) {
                     log("Connection timed out. Disconnecting.")
                     disconnect()
                 }
@@ -181,9 +200,13 @@ class WatchBleClient(
                     publish(state.copy(connection = "Discovering services"))
                     log("Connected to the selected watch.")
                     try {
-                        if (!g.discoverServices()) log("Service discovery failed to start.")
+                        if (!g.discoverServices()) {
+                            log("Service discovery failed to start.")
+                            disconnect()
+                        }
                     } catch (e: Exception) {
                         log("Service discovery error: " + e.javaClass.simpleName)
+                        disconnect()
                     }
                 } else if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
                     log("Watch disconnected (GATT status " + status + ").")
@@ -208,6 +231,7 @@ class WatchBleClient(
                     refresh()
                 } else {
                     log("Service discovery failed: GATT " + status)
+                    disconnect()
                 }
             }
         }
@@ -234,6 +258,7 @@ class WatchBleClient(
                     publish(state.copy(listening = true))
                     log("Observation enabled: " + channel)
                 } else {
+                    try { g.setCharacteristicNotification(descriptor.characteristic, false) } catch (_: Exception) {}
                     log("Observation refused: " + channel + " (GATT " + status + ")")
                 }
                 activeSubscription = null
@@ -307,8 +332,8 @@ class WatchBleClient(
                 scheduleTimeout {
                     if (activeRead === op) {
                         log("Read timed out: " + op.label)
-                        activeRead = null
-                        readNext(g)
+                        // A timed-out ATT operation may still be in flight: retire this GATT.
+                        disconnect()
                     }
                 }
             }
@@ -361,8 +386,7 @@ class WatchBleClient(
         }
         val candidates = listOf(
             ProtocolSafety.BATTERY_SERVICE to ProtocolSafety.BATTERY_LEVEL,
-            ProtocolSafety.VENDOR_UART_SERVICE to ProtocolSafety.VENDOR_UART_NOTIFY,
-            ProtocolSafety.OTHER_VENDOR_SERVICE to ProtocolSafety.OTHER_VENDOR_NOTIFY
+            ProtocolSafety.VENDOR_UART_SERVICE to ProtocolSafety.VENDOR_UART_NOTIFY
         )
         for ((serviceId, charId) in candidates) {
             if (!ProtocolSafety.canObserve(serviceId, charId)) continue
@@ -392,7 +416,7 @@ class WatchBleClient(
             if (!enabled) {
                 log("Android could not register local notification listener: " + op.ch.uuid)
                 activeSubscription = null
-                handler.post { subscribeNext() }
+                handler.post { if (gatt === g) subscribeNext() }
                 return
             }
             val started = if (Build.VERSION.SDK_INT >= 33) {
@@ -405,22 +429,24 @@ class WatchBleClient(
                 g.writeDescriptor(op.descriptor)
             }
             if (!started) {
+                try { g.setCharacteristicNotification(op.ch, false) } catch (_: Exception) {}
                 log("CCCD subscription could not start: " + op.ch.uuid)
                 activeSubscription = null
-                handler.post { subscribeNext() }
+                handler.post { if (gatt === g) subscribeNext() }
             } else {
                 scheduleTimeout {
                     if (activeSubscription === op) {
                         log("CCCD subscription timed out: " + op.ch.uuid)
-                        activeSubscription = null
-                        subscribeNext()
+                        // Do not overlap a potentially in-flight descriptor write.
+                        disconnect()
                     }
                 }
             }
         } catch (e: Exception) {
+            try { g.setCharacteristicNotification(op.ch, false) } catch (_: Exception) {}
             log("CCCD subscription exception: " + e.javaClass.simpleName)
             activeSubscription = null
-            handler.post { subscribeNext() }
+            handler.post { if (gatt === g) subscribeNext() }
         }
     }
 

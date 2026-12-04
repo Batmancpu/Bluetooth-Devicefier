@@ -16,8 +16,7 @@ object ProtocolSafety {
         val pair = serviceUuid.lowercase() to characteristicUuid.lowercase()
         return pair in setOf(
             BATTERY_SERVICE to BATTERY_LEVEL,
-            VENDOR_UART_SERVICE to VENDOR_UART_NOTIFY,
-            OTHER_VENDOR_SERVICE to OTHER_VENDOR_NOTIFY
+            VENDOR_UART_SERVICE to VENDOR_UART_NOTIFY
         )
     }
 

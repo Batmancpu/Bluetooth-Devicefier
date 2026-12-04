@@ -7,7 +7,7 @@ class ProtocolSafetyTest {
     @Test fun onlyDiscoveredNotificationPathsCanBeEnabled() {
         assertTrue(ProtocolSafety.canObserve(ProtocolSafety.BATTERY_SERVICE, ProtocolSafety.BATTERY_LEVEL))
         assertTrue(ProtocolSafety.canObserve(ProtocolSafety.VENDOR_UART_SERVICE, ProtocolSafety.VENDOR_UART_NOTIFY))
-        assertTrue(ProtocolSafety.canObserve(ProtocolSafety.OTHER_VENDOR_SERVICE, ProtocolSafety.OTHER_VENDOR_NOTIFY))
+        assertFalse(ProtocolSafety.canObserve(ProtocolSafety.OTHER_VENDOR_SERVICE, ProtocolSafety.OTHER_VENDOR_NOTIFY))
         assertFalse(ProtocolSafety.canObserve(ProtocolSafety.VENDOR_UART_SERVICE, "6e400002-b5a3-f393-e0a9-e50e24dcca9d"))
         assertFalse(ProtocolSafety.canObserve(ProtocolSafety.OTHER_VENDOR_SERVICE, "0000ff22-0000-1000-8000-00805f9b34fb"))
         assertFalse(ProtocolSafety.canObserve("6e400001-b5a3-f393-e0a9-e50e24dcca9e", ProtocolSafety.VENDOR_UART_NOTIFY))
