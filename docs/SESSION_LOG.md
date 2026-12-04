@@ -202,3 +202,12 @@ v0.4.1 released from 79572498835f51f8b488f95d7800f3afe65e0947, debug 47304496269
 
 ### v0.4.2 verified publication
 Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signed run 47305100882 both SUCCESS. Publish job 144947100793 passed permanent certificate verification/package version 7, public nonprerelease v0.4.2; APK 6535478 bytes, SHA256 99340855b1532f08513c5bf24aa079df054109cd2a5af3fbdcb467d81555c124. 22 annotated test cases; release lint passed. Physical display metadata response and real photo picker/crop validation pending. Owner should connect, opt in to UART observation, request display dimensions once, test photo selection/crop, copy diagnostics and paste privately. No firmware or face upload. https://github.com/Batmancpu/Bluetooth-Devicefier/releases/tag/v0.4.2
+
+## 2026-12-04 — Face workflow navigation and protocol trace
+**Previous verified checkpoint:** `4ce918dc23bb01df9854af62c4d41831ec321fe4` passed debug Actions run `47353386896`; the unit tests, APK assembly, manifest/signature/alignment verification and artifact upload succeeded. Test source contains 23 annotated JUnit cases.
+
+**Changes in this batch:** reorganized the single long screen into Watch, Wallpaper and Diagnostics destinations using existing Material 3 components. Added a persistent header `Copy report` action; raw packet export remains opt-in. No BLE transport, app permissions, network access, background components or dependency changes. Recorded the reference APK's algorithm-2 conversion and normal dial-update sequence in `PROTOCOL_RESEARCH.md`; the exact model font is absent from the APK, and the APK's JNI BMP converter library is not embedded in this standalone archive. The color conversion and target transfer remain unverified, so upload stays disabled.
+
+**Validation:** `git diff --check` passed. The current workspace has no Android SDK/Gradle; the current batch's Android compile/tests and APK checks are pending GitHub Actions. No physical device interaction or Bluetooth write was performed.
+
+**Next:** poll the workflow for the current main commit and fix any actual failure from its logs. After it passes, continue with independently testable image-format research and feature-parity work; do not implement or send unverified face packets.

@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,12 @@ data class ExperimentResult(
     val label: String, val startedMs: Long, val endedMs: Long,
     val watchEvents: Int
 )
+
+private enum class CompanionDestination(val title: String, val mark: String) {
+    WATCH("Watch", "●"),
+    WALLPAPER("Wallpaper", "▣"),
+    DIAGNOSTICS("Diagnostics", "≡")
+}
 
 /** Physical watch test suite; no unverified vendor transmit commands. */
 class CompanionActivity : ComponentActivity() {
@@ -313,146 +320,168 @@ class CompanionActivity : ComponentActivity() {
     }
 
     @Composable private fun CompanionScreen() {
+        var destination by rememberSaveable { mutableStateOf(CompanionDestination.WATCH) }
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    CompanionDestination.values().forEach { item ->
+                        NavigationBarItem(
+                            selected = destination == item,
+                            onClick = { destination = item },
+                            icon = { Text(item.mark, style = MaterialTheme.typography.titleMedium) },
+                            label = { Text(item.title) },
+                            alwaysShowLabel = true
+                        )
+                    }
+                }
+            }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("T700 Companion", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold)
+                        Text("${watch.connection} · v$appVersion", style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { copyDiagnostics() }) { Text("Copy report") }
+                }
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    when (destination) {
+                        CompanionDestination.WATCH -> WatchTab()
+                        CompanionDestination.WALLPAPER -> WallpaperTab()
+                        CompanionDestination.DIAGNOSTICS -> DiagnosticsTab()
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
+    }
+
+    @Composable private fun WatchTab() {
         val connected = watch.connection == "Connected"
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Spacer(Modifier.height(8.dp))
-            Text("T700 COMPANION", style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold)
-            Text("Hardware-safe companion · " + appVersion)
-            Text("Only the observed T700 watch is selectable. Earbuds are ignored, and " +
-                "no guessed vendor commands or sensitive phone permissions are used.")
-            Section("1 · Connect") {
-                Text(if (bluetoothOn()) "Phone Bluetooth: ON" else "Phone Bluetooth: OFF")
-                Button(onClick = { startScan() }) {
-                    Text("Scan for T700 Pro Max")
-                }
-                if (targets.isEmpty()) Text("No T700 results yet.")
-                targets.forEach { target ->
-                    HorizontalDivider()
-                    Text(target.name + " · " + target.rssi + " dBm")
-                    OutlinedButton(onClick = { withPermissions { client.connect(target) } }) {
-                        Text("Connect to this watch")
-                    }
-                }
-                Text("State: " + watch.connection, fontWeight = FontWeight.SemiBold)
-                OutlinedButton(onClick = { client.disconnect() }) { Text("Disconnect") }
-            }
-            Section("2 · Battery, firmware and clock check") {
-                Text("Battery: " + (watch.battery?.let { it.toString() + "%" } ?: "Not read"),
-                    style = MaterialTheme.typography.titleLarge)
-                Text("Discovered services: " + watch.serviceCount)
-                watch.info.forEach { (label, value) -> Text(label + ": " + value) }
-                Button(enabled = connected, onClick = { withPermissions { client.refresh() } }) {
-                    Text("Refresh device readings")
-                }
-                OutlinedButton(onClick = {
-                    phoneClock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault())
-                        .format(Date())
-                }) { Text("Read phone clock") }
-                Text("Phone time: " + phoneClock)
-                Text("Experimental time sync: exact firmware profile only. Set the watch to the current phone time; no automatic retry.")
-                Button(enabled = connected && watch.uartListening && !watch.timePending && watch.timeResult == "Not attempted" &&
-                    watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
-                    watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
-                    onClick = { withPermissions { client.testSetWatchTime() } }) {
-                    Text("Set watch time — explicit test")
-                }
-                Text(watch.timeResult)
-            }
-            Section("3 · Watch-origin BLE packets") {
-                Text("Watch-specific channels only: battery and …CCA9D/0003. " +
-                    "A previous watch test received two 20-byte packets.")
-                Button(enabled = connected && !watch.listening,
-                    onClick = { withPermissions { client.observeWatchEvents() } }) {
-                    Text("Enable temporary watch notification subscriptions")
-                }
-                Text("Listening: " + if (watch.listening) "Yes" else "No")
-                Text("Events received: " + watch.totalEvents)
-                watch.packetCounts.forEach { (uuid, count) ->
-                    Text(uuid + " : " + count)
-                }
-                Text("Disconnect to stop. Only explicit time sync and read-only display query can transmit typed vendor commands.")
-            }
-            Section("4 · Phone notification privacy") {
-                Text("This sideloaded APK does not request Notification Access, SMS, call logs, " +
-                    "contacts, or Accessibility privileges. Sensitive phone permissions are unnecessary " +
-                    "for Bluetooth scanning, device information and watch-origin BLE observation.")
-                Text("For WhatsApp/SMS/call tests, manually start a named experiment below, " +
-                    "perform the normal action, and finish. Only watch-origin packet counts " +
-                    "are recorded. No automatic phone message or caller detection is performed.")
-                Text("Earbuds and other phone Bluetooth connections are never disconnected.")
-            }
-            Section("5 · Guided feature experiments") {
-                Text("Start one test, perform a normal watch or phone action, then finish. " +
-                    "We count only watch-origin BLE packets; phone notifications are not read.")
-                if (activeExperiment == null) {
-                    listOf(
-                        "Watch screen/button action",
-                        "Watch fitness screen",
-                        "Incoming WhatsApp",
-                        "Incoming SMS",
-                        "Incoming phone call",
-                        "Watch-face image preview"
-                    ).forEach { label ->
-                        OutlinedButton(onClick = { startTest(label) }) {
-                            Text("Start: " + label)
-                        }
-                    }
-                } else {
-                    Text("ACTIVE: " + activeExperiment!!.label, fontWeight = FontWeight.Bold)
-                    Button(onClick = { finishTest() }) { Text("Finish and record") }
-                }
-                Text("Completed tests: " + results.size)
-                results.takeLast(8).forEach {
-                    Text(it.label + " · " + it.watchEvents + " watch-origin packets")
+        Text("Only the observed T700 watch is selectable. Earbuds are ignored; no guessed commands or sensitive phone permissions are used.")
+        Section("Connect") {
+            Text(if (bluetoothOn()) "Phone Bluetooth: ON" else "Phone Bluetooth: OFF")
+            Button(onClick = { startScan() }) { Text("Scan for T700 Pro Max") }
+            if (targets.isEmpty()) Text("No T700 results yet.")
+            targets.forEach { target ->
+                HorizontalDivider()
+                Text(target.name + " · " + target.rssi + " dBm")
+                OutlinedButton(onClick = { withPermissions { client.connect(target) } }) {
+                    Text("Connect to this watch")
                 }
             }
-            Section("6 · Offline watch-face preparation") {
-                Text(if (watch.dialWidth != null) {
-                    "Watch-reported display: $faceWidth × $faceHeight pixels" +
-                        (watch.dialInfo?.let { " · ${it.mainModel}/${it.watchModel} · algorithm ${it.algorithm}" } ?: "")
-                } else "Previously confirmed on this T700: 240 × 286 pixels. A live read is still available below.")
-                Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.dialPending &&
-                    watch.dialResult == "Not requested" && watch.info["Manufacturer"] == "LY716" &&
-                    watch.info["Firmware"] == "V09708" && watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
-                    onClick = { withPermissions { client.requestDisplayInfo() } }) { Text("Read watch display dimensions") }
-                Text(watch.dialResult)
-                Text("This editor previews and crops locally. Face upload stays disabled until the required model font/template file and this watch's transfer completion response are verified. No photo is sent to the watch here.")
-                Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) { Text(if (imageLoading) "Loading…" else "Choose phone image") }
-                WatchFacePreview(faceBitmap, faceCrop, faceWidth.toInt(), faceHeight.toInt()) { faceCrop = it }
-                Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")
-                Button(enabled = faceBitmap != null && !imageLoading,
-                    onClick = { saveFace.launch("T700-offline-face-preview.png") }) { Text("Export cropped PNG — no watch upload") }
+            Text("State: " + watch.connection, fontWeight = FontWeight.SemiBold)
+            OutlinedButton(onClick = { client.disconnect() }) { Text("Disconnect") }
+        }
+        Section("Battery, firmware and clock") {
+            Text("Battery: " + (watch.battery?.let { it.toString() + "%" } ?: "Not read"),
+                style = MaterialTheme.typography.titleLarge)
+            Text("Discovered services: " + watch.serviceCount)
+            watch.info.forEach { (label, value) -> Text(label + ": " + value) }
+            Button(enabled = connected, onClick = { withPermissions { client.refresh() } }) {
+                Text("Refresh device readings")
             }
-            Section("7 · Local export and privacy") {
-                Row {
-                    Checkbox(checked = includeWatchPayloads,
-                        onCheckedChange = { includeWatchPayloads = it })
-                    Text("Include raw watch bytes (PRIVATE)", Modifier.padding(top = 12.dp))
+            OutlinedButton(onClick = {
+                phoneClock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
+            }) { Text("Read phone clock") }
+            Text("Phone time: " + phoneClock)
+            Text("Set the watch to the current phone time. This is a deliberate one-shot action with no automatic retry.")
+            Button(enabled = connected && watch.uartListening && !watch.timePending && watch.timeResult == "Not attempted" &&
+                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
+                onClick = { withPermissions { client.testSetWatchTime() } }) {
+                Text("Set watch time")
+            }
+            Text(watch.timeResult)
+        }
+        Section("Watch-origin Bluetooth events") {
+            Text("Only the known battery and T700 notification channels are observed. No unrelated Bluetooth devices are read.")
+            Button(enabled = connected && !watch.listening,
+                onClick = { withPermissions { client.observeWatchEvents() } }) {
+                Text("Enable temporary watch notifications")
+            }
+            Text("Listening: " + if (watch.listening) "Yes" else "No")
+            Text("Events received: " + watch.totalEvents)
+            watch.packetCounts.forEach { (uuid, count) -> Text(uuid + " : " + count) }
+            Text("Disconnect to stop. Only explicit time sync and read-only display query can transmit typed vendor commands.")
+        }
+    }
+
+    @Composable private fun WallpaperTab() {
+        val connected = watch.connection == "Connected"
+        Section("T700 wallpaper") {
+            Text(if (watch.dialWidth != null) {
+                "Watch-reported display: $faceWidth × $faceHeight pixels" +
+                    (watch.dialInfo?.let { " · ${it.mainModel}/${it.watchModel} · algorithm ${it.algorithm}" } ?: "")
+            } else "Confirmed on this T700: 240 × 286 pixels. A live read is also available.")
+            Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.dialPending &&
+                watch.dialResult == "Not requested" && watch.info["Manufacturer"] == "LY716" &&
+                watch.info["Firmware"] == "V09708" && watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
+                onClick = { withPermissions { client.requestDisplayInfo() } }) {
+                Text("Read watch display dimensions")
+            }
+            Text(watch.dialResult)
+            Text("The crop preview and PNG export are local. Watch upload is not enabled: the exact model font/template and this firmware's normal-transfer completion response are still unverified. No photo or watch-changing command is sent here.")
+            Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) {
+                Text(if (imageLoading) "Loading…" else "Choose phone image")
+            }
+            WatchFacePreview(faceBitmap, faceCrop, faceWidth.toInt(), faceHeight.toInt()) { faceCrop = it }
+            Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")
+            Button(enabled = faceBitmap != null && !imageLoading,
+                onClick = { saveFace.launch("T700-offline-face-preview.png") }) {
+                Text("Export cropped PNG — local only")
+            }
+        }
+        Section("Upload status") {
+            Text("Upload needs the target's algorithm-2 image package and response handling to be verified. The editor will not send an unverified packet or risk replacing the current watch face.")
+        }
+    }
+
+    @Composable private fun DiagnosticsTab() {
+        Text("Copy report is always available at the top. Raw watch bytes are excluded unless you explicitly enable them below.")
+        Section("Phone notification privacy") {
+            Text("This sideloaded APK does not request Notification Access, SMS, call logs, contacts, or Accessibility privileges. These are unnecessary for the currently implemented watch functions.")
+            Text("Guided phone-action checks count only watch-origin packets. No phone notification, message content, or caller data is read.")
+            Text("Earbuds and other phone Bluetooth connections are never disconnected.")
+        }
+        Section("Guided feature checks") {
+            Text("Start a check, perform the normal action, then finish. Only watch-origin packet counts are recorded; this does not decode message delivery.")
+            if (activeExperiment == null) {
+                listOf("Watch screen/button action", "Watch fitness screen", "Incoming WhatsApp", "Incoming SMS", "Incoming phone call", "Watch-face image preview").forEach { label ->
+                    OutlinedButton(onClick = { startTest(label) }) { Text("Start: " + label) }
                 }
-                Text("Off by default. Raw watch packets may contain private data. " +
-                    "Phone events never contain message contents or identifiers.")
-                Button(onClick = { copyDiagnostics() }) { Text("Copy diagnostic report") }
-                Button(onClick = {
-                    save.launch("T700-Companion-" +
-                        SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip")
-                }) { Text("Export feature test ZIP") }
+            } else {
+                Text("ACTIVE: " + activeExperiment!!.label, fontWeight = FontWeight.Bold)
+                Button(onClick = { finishTest() }) { Text("Finish and record") }
             }
-            Section("8 · Proprietary features not yet enabled") {
-                Text("Notifications and calls TO watch, health/step history, alarms, " +
-                    "find watch and watch-face upload need verified HiWatchPro commands.")
-                Text("Never guess application writes; no OTA, firmware flash or reset.")
+            Text("Completed checks: " + results.size)
+            results.takeLast(8).forEach { Text(it.label + " · " + it.watchEvents + " watch-origin packets") }
+        }
+        Section("Local diagnostics and privacy") {
+            Row {
+                Checkbox(checked = includeWatchPayloads, onCheckedChange = { includeWatchPayloads = it })
+                Text("Include raw watch bytes (PRIVATE)", Modifier.padding(top = 12.dp))
             }
-            Section("Session log") {
-                Text(status, fontWeight = FontWeight.Bold)
-                messages.takeLast(12).forEach {
-                    Text(it, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
+            Text("Raw watch packets may contain private data. They are excluded by default; diagnostics remain on this device unless you copy or export them.")
+            Button(onClick = {
+                save.launch("T700-Companion-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip")
+            }) { Text("Export diagnostic ZIP") }
+        }
+        Section("Not enabled yet") {
+            Text("Notifications and calls to the watch, health history, alarms, find-watch, and face upload require watch-specific commands and behavior to be verified.")
+            Text("Firmware update, OTA/DFU, factory reset, and arbitrary vendor writes are prohibited.")
+        }
+        Section("Session log") {
+            Text(status, fontWeight = FontWeight.Bold)
+            messages.takeLast(12).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
     @Composable private fun Section(title: String, content: @Composable () -> Unit) {

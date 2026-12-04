@@ -14,7 +14,8 @@ The latest published release is [T700 Companion v0.4.2](https://github.com/Batma
 - Set watch time with a deliberate user action. The owner reports that this works physically.
 - Read the display profile through the known normal metadata request. The physical watch reports **240 × 286**, `H22` / `LY726`, config `0`, algorithm `2`.
 - Select a local photo, pan and zoom it in a watch-shaped preview, and export the exact-size cropped PNG.
-- Copy a structured diagnostic report with one tap.
+- Use separate Watch, Wallpaper and Diagnostics screens instead of one long settings page.
+- Copy a structured diagnostic report from the header with one tap; raw packets remain opt-in.
 
 The current image editor does **not** upload a face to the watch. The reference app's algorithm-2 path requires a model-specific font/template binary; its exact H22/LY726 resource and physical transfer completion have not been verified. No guessed image-only transfer is sent. See [protocol research](docs/PROTOCOL_RESEARCH.md).
 

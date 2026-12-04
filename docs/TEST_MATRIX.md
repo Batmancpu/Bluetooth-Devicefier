@@ -1,6 +1,6 @@
 # Test matrix — 2026-12-04
 ## Current checkpoint
-Latest published source v0.4.2 is commit `42b28c1fa21d25b1b0c38d0e7fd336116cb7f824`; debug run 47305100695 and signed release run 47305100882 passed, release v0.4.2 was published with versionCode 7. This batch replaces the synthetic display fixture with the user's real two-part response and expands metadata parsing; CI for this batch is pending. Owner reports time sync works; the latest diagnostic export did not attempt time sync, and no raw ACK bytes were included.
+Latest previously verified main source `4ce918dc23bb01df9854af62c4d41831ec321fe4` passed debug Actions run `47353386896` (23 annotated unit tests, debug assembly, manifest/signature/alignment checks and artifact upload). The current UI-navigation change is pending its Actions run. It reorganizes the screen into Watch, Wallpaper and Diagnostics destinations and keeps Copy report in the header; there is no automated Compose UI test yet. Owner reports time sync works; the latest diagnostic export did not attempt time sync, and no raw ACK bytes were included.
 
 Latest compiled source c6c6edf723def697babac508687bb869511475b1: GitHub Actions run 47297634054 SUCCESS, debug unit test task (17 annotated tests in source), APK assembly, signature and alignment checks, metadata and artifact upload passed. Artifact 15821739063, debug only. Archive digest d2a160b10126a284e32881e88f591327e1d6dbaf7bb33296fe35f2a0152d728d (ZIP, not APK digest).
 Release foundation source ef1522b8038c3920b7a0a8bddec76151f51da884: run 47296712015 SUCCESS for release tests/lint/unsigned assembly, publish skipped. Earlier run 47296338473 failed lint and was repaired. Latest runtime source still requires release-mode validation.
@@ -14,6 +14,7 @@ Release foundation source ef1522b8038c3920b7a0a8bddec76151f51da884: run 47296712
 | Time ACK validation | Synthetic good/rejected/malformed fixtures | Owner reports successful time sync/ACK; raw ACK fixture not supplied |
 | T700 display profile parser | Physical split response fixture: 240×286, H22/LY726, config 0, algorithm 2 | User-provided response; offline unit test |
 | Crop target dimensions | Exact physical 240×286 fallback plus live query dimensions | Offline test; actual photo UI interaction pending |
+| Watch/Wallpaper/Diagnostics navigation and header report copy | Source compile/build in pending Actions run; no Compose UI harness | OPPO screen-size, bottom-nav, rotation and picker-return checks pending |
 | GATT read/write/descriptor lifecycle | Compiles; no integration simulator yet | Pending |
 | Notifications, calls, health, watch-face transfer | Not implemented | Pending |
 | Permission audit | Debug compiled manifest no INTERNET/no listener | Android 15 Play Protect acceptance pending |

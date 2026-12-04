@@ -5,7 +5,7 @@
 **Primary branch:** main  
 **Active application:** T700 Companion
 **Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
-**Verified main parent at current implementation batch start:** `c953ba1343b7b029860838bc26c63c0b9d1ffa55`
+**Latest previously verified main commit:** `4ce918dc23bb01df9854af62c4d41831ec321fe4` (Actions run `47353386896` SUCCESS)
 
 ## Current authoritative objective — 2026-12-04
 
@@ -15,7 +15,7 @@ Safety constraints remain absolute: never send guessed commands; never use OTA/D
 
 Latest user evidence: the actual watch reports 240×286 pixels, watch model H22, main model LY726, config 0, algorithm 2. The user reports that time synchronization works on the watch. The latest supplied diagnostic export's time-sync field says “Not attempted” for that session, so preserve the distinction. See `docs/DEVICE_PROFILE.md` and `docs/PROTOCOL_RESEARCH.md`.
 
-At the start of this implementation batch, `main` is clean at the verified v0.4.2 checkpoint. The current scoped change is to ingest the real split display-info response into typed profile parsing, use the exact physical dimensions as the image-editor default, and include the profile in diagnostics. Local Gradle and Android SDK are not installed in this workspace; GitHub Actions must verify code changes. No new physical watch operation is authorized or needed for this batch.
+The previous main batch ingested the owner's real split display-info response into typed profile parsing, used the exact 240×286 dimensions as the image-editor default, and included the profile in diagnostics. Debug build run `47353386896` passed on `4ce918dc23bb01df9854af62c4d41831ec321fe4`. The current scoped change organizes the long screen into Watch, Wallpaper and Diagnostics destinations and keeps one-tap report copy in the header. This UI batch has no protocol, permission or networking changes; its Actions result is pending at commit time. Local Gradle and Android SDK are not installed in this workspace. No new physical watch operation is authorized or needed.
 
 Historical sections below are preserved for audit. Their earlier statements about project scope, APK availability, dimensions, signing and feature status are superseded by this current snapshot and later dated entries.
 
