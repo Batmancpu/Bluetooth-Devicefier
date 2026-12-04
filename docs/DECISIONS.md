@@ -93,3 +93,6 @@ This file records durable choices. Add new decisions with date, status, rational
 
 ### D-019: Strict T700-only BLE selection (2026-11-15)
 **Status:** Accepted. **Decision:** Filter on exact observed T700 advertised names, revalidate before connection, and require battery+both vendor services after GATT discovery; never scan/act on paired earbuds, their audio profiles or other Bluetooth connections. **Consequence:** Unknown advertisements and incompatible lookalikes are ignored; if watch advertising name/service profile changes it may be intentionally excluded until its identity is verified.
+
+### D-020: Use the target's physical dial profile for previews (2026-12-04)
+**Status:** Accepted. **Decision:** Use the owner-captured group 0x20/key 0x02 reply as the source of truth for the T700's 240×286 display, H22/LY726 identifiers, config 0 and algorithm 2. Keep the verified live metadata query optional and include parsed metadata in local diagnostics. **Rationale:** Physical response is more reliable than marketing listings or unrelated watch variants. **Consequence:** This profile determines preview crop dimensions only; it does not validate image packaging or authorize a face upload.

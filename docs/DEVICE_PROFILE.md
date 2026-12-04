@@ -1,5 +1,25 @@
 # Device profile — T700 Pro Max
 
+## Current verified profile — 2026-12-04
+
+The user's current sanitized companion diagnostic confirms this target identity and its face-display metadata. This later evidence supersedes the incomplete initial screenshot-only inventory below.
+
+| Field | Current observation | Confidence |
+|---|---|---|
+| Advertised name | T700Pro Max | Verified on physical watch |
+| Manufacturer | LY716 | Verified on physical watch |
+| Firmware | V09708 | Verified on physical watch |
+| Hardware revision | 01 | Verified on physical watch |
+| Device Information model | MI RC | Verified on physical watch |
+| Dial reply watch model | H22 | Verified on physical watch; distinct protocol field |
+| Dial reply main model | LY726 | Verified on physical watch; distinct protocol field |
+| Display dimensions | 240 × 286 pixels | Verified by the group's 0x20/key 0x02 response |
+| Dial configuration / algorithm | 0 / 2 | Verified by the same response |
+| Battery | 70% in latest user capture | Snapshot value, not a fixed property |
+| Time sync | User reports explicit sync works; latest attached report did not attempt it | Owner-reported physical behavior |
+
+The response arrived as two notifications (20 bytes and 6 bytes) on `6e400003-b5a3-f393-e0a9-e50e24dcca9d`; the app issued the normal display-info request `CD00052001020000` over the known write characteristic. It is not a watch-face upload. The profile and parser fixture contain no Bluetooth address. Do not infer chipset from the “LY716” strings or model fields.
+
 ## Identification
 
 | Field | Current observation | Confidence |

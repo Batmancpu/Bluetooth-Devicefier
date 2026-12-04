@@ -2,6 +2,17 @@
 
 Append a new dated section at the end of every work session. Do not replace earlier entries. Record facts, not intended work.
 
+## 2026-12-04 — physical display profile fixture and preview default
+**Task:** Continue the owner's authorized feature work from current GitHub `main` v0.4.2 (`c953ba1343b7b029860838bc26c63c0b9d1ffa55`) while preserving the separate older checkout that contains uncommitted local changes. GitHub now reports the repository's canonical name as `Batmancpu/brrWatch`; the owner-provided `Bluetooth-Devicefier` URL redirects to it. All checks found no active Actions runs before editing.
+
+**Evidence:** Verified the exact private HiWatchPro APK fingerprint in the workspace and inspected its `BaseReceiveData.parseDialInfo`, `SendData`, `WatchThemeTools` and face model path. The owner-provided sanitized device reply is 20+6 notification bytes and parses to a 240×286 display, H22 watch model, LY726 main model, config 0 and algorithm 2. Algorithm-2 custom photo conversion in the reference path requires a remote/model-specific font `.bin`; no such target font binary is present in the APK archive. The APK performs normal face upload with group 0x1f on the regular UART path, but this does not prove T700 V09708 transfer completion or render correctness. No face upload code was added or enabled.
+
+**Changes in this batch:** `FitProDialInfo` now returns typed model/config/algorithm metadata; parser tests use the owner's real split response and reject malformed length, route, dimensions and model bounds. Preview fallback is changed from 240×285 to the physically reported 240×286. The one-tap diagnostic JSON includes the decoded display profile. Current state, privacy, release, device, protocol, feature and test documentation was updated; `README.md`, `AGENTS.md` and this prompt now describe the active companion project rather than superseded diagnostic-only scope.
+
+**Validation:** Local Gradle and Android SDK are not installed in this workspace, so no local test/build was run. GitHub Actions for the source commit is pending. No watch connection, Bluetooth write, physical image selection or upload was performed by this agent. The user's existing time-sync success report remains distinct from the newest diagnostic JSON's `Not attempted` state.
+
+**Next action:** Poll the matching debug workflow to completion; inspect failure logs and repair if necessary. After green CI, update this handoff with the exact result, then continue the next independent implementation batch. Face transfer must remain blocked until its model font/package and target-specific completion handling are evidenced.
+
 ## 2026-11-14 — Initial repository handoff consolidation
 
 **Agent/task:** Consolidate the smartwatch project context into the user's newly created GitHub repository so future AI agents can resume after chat context changes.

@@ -34,7 +34,7 @@ data class WatchTarget(
 
 data class WatchEvent(val timestampMs: Long, val channel: String, val bytes: ByteArray)
 
-data class WatchState(
+internal data class WatchState(
     val connection: String = "Disconnected",
     val battery: Int? = null,
     val info: Map<String, String> = emptyMap(),
@@ -48,7 +48,8 @@ data class WatchState(
     val dialPending: Boolean = false,
     val dialResult: String = "Not requested",
     val dialWidth: Int? = null,
-    val dialHeight: Int? = null
+    val dialHeight: Int? = null,
+    val dialInfo: FitProDialInfo.DisplayInfo? = null
 )
 
 /**
@@ -56,7 +57,7 @@ data class WatchState(
  * Only explicitly initiated, typed time-sync test and approved CCCD writes are allowed.
  */
 @SuppressLint("MissingPermission")
-class WatchBleClient(
+internal class WatchBleClient(
     private val context: Context,
     private val onTargets: (List<WatchTarget>) -> Unit,
     private val onState: (WatchState) -> Unit,
@@ -87,7 +88,7 @@ class WatchBleClient(
     private var timeAttempt: TimeAttempt? = null
     private data class DialAttempt(val characteristic: BluetoothGattCharacteristic,
         val reply: FitProDialInfo.Reply = FitProDialInfo.Reply(),
-        var writeConfirmed: Boolean = false, var dimensions: FitProDialInfo.Dimensions? = null)
+        var writeConfirmed: Boolean = false, var info: FitProDialInfo.DisplayInfo? = null)
     private var dialAttempt: DialAttempt? = null
 
     fun snapshot(): WatchState = state
@@ -575,10 +576,10 @@ class WatchBleClient(
     }
 
     private fun completeDial(attempt: DialAttempt) {
-        val dimensions = attempt.dimensions ?: return
+        val info = attempt.info ?: return
         if (!attempt.writeConfirmed) return
-        publish(state.copy(dialWidth = dimensions.width, dialHeight = dimensions.height))
-        finishDial("Watch reported ${dimensions.width} × ${dimensions.height} pixels")
+        publish(state.copy(dialWidth = info.width, dialHeight = info.height, dialInfo = info))
+        finishDial("Watch reported ${info.width} × ${info.height} pixels; ${info.mainModel}/${info.watchModel}, algorithm ${info.algorithm}")
     }
 
     private fun finishDial(result: String) {
@@ -611,8 +612,8 @@ class WatchBleClient(
         if (!ProtocolSafety.canObserve(serviceUuid, uuid)) return
         if (serviceUuid == ProtocolSafety.VENDOR_UART_SERVICE && uuid == ProtocolSafety.VENDOR_UART_NOTIFY) {
             val dial = dialAttempt
-            if (dial != null && dial.dimensions == null) {
-                dial.dimensions = dial.reply.accept(value)
+            if (dial != null && dial.info == null) {
+                dial.info = dial.reply.accept(value)
                 completeDial(dial)
             }
             val attempt = timeAttempt

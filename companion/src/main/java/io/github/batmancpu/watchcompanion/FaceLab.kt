@@ -18,7 +18,7 @@ data class CropRect(val left: Float, val top: Float, val width: Float, val heigh
 /** Shared crop geometry used by both preview and PNG export; no BLE dependencies. */
 object FaceLab {
     const val PREVIEW_WIDTH = 240
-    const val PREVIEW_HEIGHT = 285
+    const val PREVIEW_HEIGHT = 286
 
     fun inspect(resolver: ContentResolver, uri: Uri): FaceSource {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

@@ -1,4 +1,22 @@
-# CURRENT PRIORITY — v0.3.1 sideload-safe watch-only build
+# T700 Companion — current continuation prompt (2026-12-04)
+
+Continue the user's authorized implementation of the privacy-first T700 Pro Max companion. The goal is the maximum useful, correctly verified feature set from HiWatch Pro 1.3.79, independently implemented and safely released. Work in one small coherent batch at a time on `main`, inspect the current exact parent, preserve local work, run the relevant tests, commit with handoff docs, trigger and poll GitHub Actions to completion, repair actual failures from logs, then start the next batch. Do not stop at another plan.
+
+Read `AGENTS.md`, this prompt, `docs/PROJECT_STATE.md`, `docs/DECISIONS.md`, `docs/DEVICE_PROFILE.md`, `docs/APK_REFERENCE.md`, `docs/PROTOCOL_RESEARCH.md`, `docs/FEATURE_PARITY.md`, `docs/PRIVACY_AUDIT.md`, `docs/TEST_MATRIX.md`, `docs/RELEASE_PROCESS.md`, and the latest `docs/SESSION_LOG.md` entry. Use GitHub's live `main` as authority. Preserve owner worktrees; do not force-push or rewrite history.
+
+Repository: `Batmancpu/brrWatch` (the old `Bluetooth-Devicefier` URL redirects here), branch `main`; package `io.github.batmancpu.watchcompanion`; current released version v0.4.2/code 7; stable permanent release keystore and owner backup are already configured and documented. Do not replace the signing identity. `repo/` in the current workspace may contain user/uncommitted changes; use the clean live-main checkout if available and never discard that work.
+
+Verified target: T700Pro Max, LY716, firmware V09708, hardware 01, model MI RC; normal vendor UART service `6e400001-b5a3-f393-e0a9-e50e24dcca9d`, write characteristic `...0002...cca9d`, notify characteristic `...0003...cca9d`. The user's 2026-12-04 sanitized capture verifies display 240×286, watch model H22, main model LY726, config 0, algorithm 2 from the split group-32/key-2 display reply. The user reports that explicit time sync works; the capture supplied in that message says sync was not attempted in that session. Do not conflate these two facts. Full display fixture and source evidence are documented in the protocol and device files.
+
+Face UI currently has a crop preview and local PNG export. It does not upload. The exact HiWatchPro algorithm-2 path requires a model-specific font binary obtained through the original app's cloud catalog; that binary is not in the APK archive and the T700's end-to-end transfer completion/visual confirmation is not physically verified. Do not invent the font or try image-only packets. Continue independently researching the exact H22/LY726 format and useful offline conversion. Enable the first normal watch-face upload only after package evidence, ack/flow-control limits, recovery and reversibility are documented; require a separate explicit user action. Firmware/OTA/DFU, bootloader, reset, destructive writes, arbitrary opcode trials and firmware flash are permanently prohibited.
+
+No ads, analytics, telemetry, unnecessary networking, notification listener, contacts/SMS/call-log access, background scanning, or interaction with unrelated Bluetooth devices. Preserve truthful feature status and Play Protect transparency. Use the owner-approved permanent signing secrets only in the protected release workflow; never expose credentials or the private key.
+
+Immediate next action: finish verification of the current typed display-profile/crop-default batch from its exact physical response; run/poll the corresponding Actions build. Then continue the comprehensive feature and privacy inventory, targeted protocol research, safe Bluetooth and time/device/notification/health work where evidence permits, face package/transfer, UI usability, regression checks, and a correctly verified signed release. Update this prompt, `docs/PROJECT_STATE.md` and `docs/SESSION_LOG.md` in every substantive commit; update decisions and related technical documents when evidence or architecture changes. Never label a candidate as verified or claim physical testing by the agent.
+
+---
+
+# Historical handoff: v0.3.1 sideload-safe watch-only build (superseded)
 
 ## 2026-11-15 — v0.3.1 Play Protect compatibility and strict watch-only connection
 User reports the sideloaded v0.3.0 APK is **blocked by Google Play Protect**, and wants their usually connected earbuds left entirely alone. Google Play Protect developer guidance and Google's enhanced fraud-protection announcement for India identify BIND_NOTIFICATION_LISTENER_SERVICE as a sensitive capability that can trigger installation blocking of apps sideloaded from messaging/file/browser sources. This is a **likely explanation, not a proven root cause without the exact dialog**. Never recommend disabling Play Protect or disguising permissions.

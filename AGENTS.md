@@ -10,25 +10,13 @@ The user may switch AI products, agents or chat sessions at any time. The reposi
 
 The user prefers direct, efficient execution, accurate research, no unnecessary infrastructure, and rigorous protection against bricking the watch. Do not expose hidden reasoning. State uncertainty plainly.
 
-## 2. Current project objective
+## 2. Current project objective (updated 2026-12-04)
 
-The active objective is to build the functional, privacy-first T700 Companion Android application using confirmed physical-watch evidence. WatchProbe was a one-time diagnostic tool and its module was retired from main on 2026-11-15 at the user's request; its implementation remains accessible only in Git history.
+The user's explicit full-implementation authorization supersedes the earlier diagnostic-only phase. Build and maintain one owner-controlled, privacy-first T700 Companion Android app with the maximum genuinely supported HiWatch Pro features for this physical T700 Pro Max, independently implemented protocol code, automated verification, stable signing and direct GitHub Releases for Obtainium. Do not stop after research, plans or partial independent batches. Work sequentially on `main`, verify each commit and Actions run, repair failures from logs, then continue to the next safe feature.
 
-The tool should gather, in one controlled workflow, all useful information that can safely be obtained about:
-- advertising and manufacturer data;
-- BLE device identity and connection behavior;
-- every exposed GATT service, characteristic, descriptor and property;
-- safe readable device information and characteristic values;
-- protocol exchanges and response payloads that can be lawfully and safely observed;
-- the companion app's feature map and implementation clues from the supplied HiWatchPro APK;
-- watch-face image/template format, dimensions, transfer sequence, limits and related metadata, where evidence permits;
-- any other available device capabilities.
+WatchProbe remains retired. Audit and preserve existing companion code and owner worktrees instead of discarding them. The exact HiWatchPro APK is available privately in the current handoff and matches SHA-256 `d3d724530619627c563ec94998c0fcf0e9c15eedcf457603a2fbc67c2cf598fc`; never commit its binary, decompiled source, vendor artwork, ads or libraries to this public repository.
 
-The output must be a structured, shareable research bundle (JSON plus human-readable report and relevant sanitized traces) so another engineer/AI can continue protocol analysis.
-
-The user explicitly wants a single purpose-built tool rather than being sent through a chain of unrelated scanner/testing apps. nRF Connect has already been used and screenshots have been supplied. Do not ask the user to install random utilities as the default plan.
-
-The final long-term ambition is a separate stage: build an open-source, privacy-first replacement for HiWatchPro, removing ads/analytics/unnecessary permissions, preserving useful functions (notifications, calls, WhatsApp, health/settings where supported), improving watch faces, and providing a polished iOS-inspired interface. The diagnostic tool is the evidence-gathering phase, not automatically the production companion app.
+The owner reports physical time synchronization works and supplied a sanitized display-information reply confirming 240×286, H22/LY726, config 0, algorithm 2. Face upload remains disabled until its model-specific font/package and this watch's normal transfer-completion behavior are verified. Do not ask for another diagnostic if existing evidence suffices; request only narrow user actions that are genuinely required.
 
 ## 3. User device and constraints
 
@@ -84,19 +72,9 @@ If the APK is not available to the current agent, say so and ask the user to att
 
 ## 6. Key verified watch observations
 
-The user's nRF Connect screenshots show:
-- Complete local name: T700Pro Max.
-- BLE LE-only device; legacy advertising.
-- RSSI shown as approximately -80 dBm in one scan, which is only the momentary observed signal.
-- Advertising flags shown as LE Limited Discoverable and BR/EDR Not Supported.
-- A manufacturer-data company identifier displayed by the scanner as reserved ID 0x344C.
-- Primary services displayed: Generic Access (0x1800), Generic Attribute (0x1801), Device Information (0x180A), Battery Service (0x180F), Human Interface Device (0x1812), an unknown 16-bit service 0xFFFF, and vendor service 6e400001-b5a3-f393-e0a9-e50e24dcca9d. Device Information appeared twice in the screenshot; do not assume two distinct UUIDs or interpret the duplication without a fresh report.
-- The nRF Connect GATT screen displayed a connected/disconnect state and “NOT BONDED”.
-- The screenshot included a Bluetooth hardware address. It is intentionally omitted from this public repo; do not recover it from screenshot copies or republish it without a clear need and user's approval.
+Current owner diagnostics verify the advertised name `T700Pro Max`; standard device information manufacturer LY716, firmware V09708, hardware 01 and model MI RC; battery; 8 service entries and 24 characteristics; and successful connection without requiring pairing. The normal UART service is `6e400001-b5a3-f393-e0a9-e50e24dcca9d`, with WRITE/WRITE_NO_RESPONSE characteristic `...0002...cca9d` and NOTIFY characteristic `...0003...cca9d`. Its suffix is **cca9d**, not Nordic UART's **cca9e**. The `FFFF` service exposes `FF11` notify and `FF22` write-without-response; static APK research connects these to OTA-related SDK paths, so never use them for app features.
 
-The vendor UUID ends in **cca9d**. It is not the exact same UUID as the commonly used Nordic UART Service ending in **cca9e**. Treat it as a vendor-specific/unknown service until its characteristics and traffic are captured. Do not assume characteristic UUIDs ending in 002/003 or Nordic UART semantics.
-
-The screenshots show services, not the expanded characteristics/descriptors. Those details are still unknown.
+The user's 2026-12-04 display metadata response confirms 240×286 pixels, watch model H22, main model LY726, config 0 and algorithm 2. The user reports successful explicit time sync; the latest diagnostic export did not attempt it and omitted raw ACK bytes. Battery and time are snapshot/user-reported values, not chipset or firmware-reliability proofs. The physical Bluetooth address remains intentionally absent; do not recover or publish it.
 
 ## 7. Original companion APK
 
@@ -108,32 +86,23 @@ The user supplied HiWatchPro.apk in this conversation. Current file fingerprint:
 - No top-level lib/ native-library entries were found in the archive listing.
 - Strings/resources include HiWatchPro, 1.3.79, xfkj.fitpro / com.legend.bluetooth.fitprolib, and code references to Yichip, Telink and Realtek/RealSil DFU/OTA SDK namespaces.
 
-These are static archive observations. The presence of multiple vendor SDKs in a multi-device companion app does NOT identify the user's watch chipset or prove each SDK is used for this model. The package identifier and complete manifest permission set have not yet been independently parsed/verified in this handoff.
+The binary manifest was parsed: package `com.legend.hiwatchpro.app`, version 1.3.79 (56), minSdk 26, targetSdk 36. The presence of multiple vendor SDKs in a multi-device companion app does NOT identify the user's watch chipset or prove each SDK is used for this model. Manifest and dependency findings are summarized in `docs/PRIVACY_AUDIT.md`; feature dispatch and target evidence are in `docs/PROTOCOL_RESEARCH.md` and `docs/FEATURE_PARITY.md`.
 
 APK is not stored in this public repository. See docs/APK_REFERENCE.md and docs/EVIDENCE/APK_STORAGE.md. Never publish it or extract/distribute proprietary source wholesale without confirming rights and repository privacy.
 
 ## 8. Protocol research and runtime capture
 
-The supplied APK should be statically inspected for:
-- BLE service/characteristic UUIDs;
-- device-family routing and protocol selection;
-- command enums and payload encoders;
-- notification/message/call sync;
-- settings/time/health sync;
-- watch-face import pipeline, image transform/packing, metadata, chunking and acknowledgement handling;
-- any OTA code, which must be excluded from implementation.
-
-Static inspection may show libraries and code paths without proving which path the physical watch uses.
+The fingerprint-matching APK has already been statically inspected in the listed areas. Continue from `docs/PROTOCOL_RESEARCH.md` and `docs/FEATURE_PARITY.md`; confirm whether each code path matches this physical watch before implementation. APK code presence alone is not proof of target support.
 
 A normal Android app cannot simply inspect another app's private Bluetooth GATT calls. If runtime traffic from HiWatchPro is necessary, Android Bluetooth HCI snoop capture (or another explicitly authorized capture method) may be needed. Prefer integrating an import/parser for a user-supplied capture into the diagnostic tool rather than making the user install a chain of third-party tools. Captures can contain sensitive data; sanitize before sharing or committing.
 
-The diagnostic app should be designed to collect the maximum evidence in one guided session. It cannot magically reveal hidden hardware internals or proprietary protocol semantics that the watch never exposes. Clearly document unavoidable gaps.
+The companion and supplied device report already collect core identity, battery, display metadata and watch-origin events. Do not build or restore another diagnostic app by default. Request a further narrowly scoped user capture only when static evidence cannot resolve an implementation-critical gap; avoid broad Bluetooth logs that include earbuds or unrelated devices.
 
 ## 9. Architecture and technology direction
 
-For a native Android tool, preferred stack is Kotlin + Android SDK + Jetpack Compose, with coroutines/Flow where useful. Confirm current stable compatible versions when implementing; do not guess old dependency versions.
+The existing companion uses Kotlin, the Android SDK and Jetpack Compose. Keep it as the one primary Android application and reuse its dependencies. Confirm compatible library versions from the existing Gradle configuration before adding anything; do not guess old versions.
 
-Keep modules/components straightforward:
+Keep components straightforward:
 - BLE scan and advertisement layer;
 - GATT connection/discovery/read layer;
 - safe operation gate;
@@ -176,7 +145,7 @@ Record goal changes separately from implementation changes. Never rewrite earlie
 
 ## 11. GitHub discipline
 
-- Repository: Batmancpu/Bluetooth-Devicefier.
+- Repository: Batmancpu/brrWatch (the previous `Bluetooth-Devicefier` URL redirects to it).
 - Default branch: main.
 - Repository was observed as public during handoff creation.
 - Do not rename the repository or change its visibility without explicit user direction.

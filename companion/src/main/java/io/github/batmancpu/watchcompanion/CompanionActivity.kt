@@ -271,6 +271,17 @@ class CompanionActivity : ComponentActivity() {
             .put("crop_y", crop.y.toDouble())
             .put("resolution_verified", state.dialWidth != null && state.dialHeight != null)
             .put("display_query_result", state.dialResult)
+            .put("display_profile", state.dialInfo?.let {
+                JSONObject()
+                    .put("screen_type", it.screenType)
+                    .put("grade", it.grade)
+                    .put("width", it.width)
+                    .put("height", it.height)
+                    .put("watch_model", it.watchModel)
+                    .put("main_model", it.mainModel)
+                    .put("config", it.config)
+                    .put("algorithm", it.algorithm)
+            } ?: JSONObject.NULL)
             .put("watch_face_upload_attempted", false)
             .put("watch_face_protocol_verified", false)
         ZipOutputStream(output).use { zip ->
@@ -400,12 +411,16 @@ class CompanionActivity : ComponentActivity() {
                 }
             }
             Section("6 · Offline watch-face preparation") {
-                Text(if (watch.dialWidth != null) "Watch-reported dimensions: $faceWidth × $faceHeight pixels" else "Preview estimate: 240 × 285 pixels. Exact hardware resolution not yet read.")
+                Text(if (watch.dialWidth != null) {
+                    "Watch-reported display: $faceWidth × $faceHeight pixels" +
+                        (watch.dialInfo?.let { " · ${it.mainModel}/${it.watchModel} · algorithm ${it.algorithm}" } ?: "")
+                } else "Previously confirmed on this T700: 240 × 286 pixels. A live read is still available below.")
                 Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.dialPending &&
                     watch.dialResult == "Not requested" && watch.info["Manufacturer"] == "LY716" &&
                     watch.info["Firmware"] == "V09708" && watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
                     onClick = { withPermissions { client.requestDisplayInfo() } }) { Text("Read watch display dimensions") }
                 Text(watch.dialResult)
+                Text("This editor previews and crops locally. Face upload stays disabled until the required model font/template file and this watch's transfer completion response are verified. No photo is sent to the watch here.")
                 Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) { Text(if (imageLoading) "Loading…" else "Choose phone image") }
                 WatchFacePreview(faceBitmap, faceCrop, faceWidth.toInt(), faceHeight.toInt()) { faceCrop = it }
                 Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")

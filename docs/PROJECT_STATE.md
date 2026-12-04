@@ -1,9 +1,23 @@
 # Project state — canonical handoff
 
-**Last consolidated:** 2026-11-14 (Asia/Kolkata)  
-**Repository:** Batmancpu/Bluetooth-Devicefier  
+**Last consolidated:** 2026-12-04 (Asia/Kolkata)
+**Repository:** Batmancpu/brrWatch (previous URL `Bluetooth-Devicefier` redirects)
 **Primary branch:** main  
-**Working diagnostic app name:** WatchProbe (provisional)
+**Active application:** T700 Companion
+**Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
+**Verified main parent at current implementation batch start:** `c953ba1343b7b029860838bc26c63c0b9d1ffa55`
+
+## Current authoritative objective — 2026-12-04
+
+The user has authorized full implementation, one verified batch at a time, of a privacy-first independent companion for the T700 Pro Max. Continue beyond plans and research until useful supported features are implemented; never stop after a partial batch if independent work remains. Keep the existing application ID `io.github.batmancpu.watchcompanion`, repository branch `main`, stable signing identity and Obtainium-ready signed release path.
+
+Safety constraints remain absolute: never send guessed commands; never use OTA/DFU, firmware, bootloader, factory-reset, destructive, or arbitrary flash operations; never disturb earbuds or other Bluetooth devices. The first physical watch-face upload must remain a separate user-initiated action and is disabled until a target-specific image package and normal-transfer completion behavior are validated. Do not claim physical validation based on CI.
+
+Latest user evidence: the actual watch reports 240×286 pixels, watch model H22, main model LY726, config 0, algorithm 2. The user reports that time synchronization works on the watch. The latest supplied diagnostic export's time-sync field says “Not attempted” for that session, so preserve the distinction. See `docs/DEVICE_PROFILE.md` and `docs/PROTOCOL_RESEARCH.md`.
+
+At the start of this implementation batch, `main` is clean at the verified v0.4.2 checkpoint. The current scoped change is to ingest the real split display-info response into typed profile parsing, use the exact physical dimensions as the image-editor default, and include the profile in diagnostics. Local Gradle and Android SDK are not installed in this workspace; GitHub Actions must verify code changes. No new physical watch operation is authorized or needed for this batch.
+
+Historical sections below are preserved for audit. Their earlier statements about project scope, APK availability, dimensions, signing and feature status are superseded by this current snapshot and later dated entries.
 
 ## 1. Current objective
 
