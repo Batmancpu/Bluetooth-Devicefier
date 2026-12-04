@@ -72,3 +72,7 @@ Offline data/finish frame encoders are being added behind no runtime call site. 
 
 ### 2026-12-04 — codec bounds correction
 The offline frame encoder now applies the config-dependent 120/200-byte limit instead of only reporting it. CI for the preceding codec batch passed; this correction's CI is pending. No upload controls or BLE writes are enabled.
+
+
+### 2026-12-04 — crop test target correction
+The previous 240×285 assertions were an obsolete estimate. The test suite now matches the verified 240×286 watch report and checks the exact default crop. CI is pending; preview/export remain offline, and face transfer remains blocked.

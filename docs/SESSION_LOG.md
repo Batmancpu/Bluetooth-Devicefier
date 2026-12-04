@@ -242,3 +242,13 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Change:** pass the config byte into the data encoder, apply the selected limit, and add exact-120 accepted / 121 rejected tests. Still offline only; no caller, BLE write, upload action, or watch operation.
 
 **Validation:** local execution service unavailable. Commit and poll the matching GitHub Actions test/build before proceeding; physical transfer remains disabled.
+
+
+## 2026-12-04 — align wallpaper crop regression tests with the physical panel
+**Starting point:** commit `3c6c0e36c7ad29c62677d00b92754d19bb6ab712`; GitHub Actions run `47384756039` passed tests, APK assembly, signature/alignment/package checks and artifact upload.
+
+**Change:** the crop geometry tests used 240×285 from an earlier estimate. The watch's read-only profile reply reports 240×286, and the app already defaults to that size. Tests now use 286 rows and check the exact default rectangle.
+
+**Test inventory:** `37` annotated JUnit tests before this added regression case; `37` after it.
+
+**Safety:** preview and export remain local. No image upload or BLE operation was added. CI is pending for this test/documentation commit; no physical UI test was performed.

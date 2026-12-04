@@ -47,3 +47,7 @@ Added synthetic coverage for config-bit chunk selection, one-based sequence, big
 
 ### 2026-12-04 — config-specific frame bounds correction
 The prior offline frame batch passed Actions run `47375243757`. The current correction adds accepted/rejected boundary cases for config-selected chunk sizes; its build and tests are pending. No BLE or physical transfer test is appropriate until the target package/status path is confirmed.
+
+
+### 2026-12-04 — physical crop target
+The crop geometry tests now use the watch-reported 240×286 profile and cover the exact fallback rectangle. Current annotated JUnit total after this addition: 37. Matching Actions run is pending; no physical app interaction was performed.

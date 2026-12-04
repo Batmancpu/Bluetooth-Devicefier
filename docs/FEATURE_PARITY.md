@@ -33,3 +33,7 @@ Normal dial data/finish framing now has offline typed encoder coverage pending t
 
 ### 2026-12-04 — config-specific offline frame limit
 The data-frame encoder now enforces the 120- or 200-byte maximum selected by the config byte, with exact boundary tests. This improves the offline protocol primitive only; custom-face transfer remains unavailable and physically unverified.
+
+
+### 2026-12-04 — crop target regression
+The wallpaper crop regression suite now checks the physically reported 240×286 fallback rather than 240×285. This is an offline test update; it does not change or validate BLE transfer. Actual phone UI behavior remains pending device use.

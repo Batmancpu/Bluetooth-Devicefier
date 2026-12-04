@@ -5,7 +5,7 @@
 **Primary branch:** main  
 **Active application:** T700 Companion
 **Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
-**Latest verified main commit:** `d93dedd2e8df66faffc7b3499c92270b6b807956` (Actions run `47375243757` SUCCESS)
+**Latest verified main commit:** `3c6c0e36c7ad29c62677d00b92754d19bb6ab712` (Actions run `47384756039` SUCCESS)
 
 ## Current authoritative objective — 2026-12-04
 
@@ -15,7 +15,7 @@ Safety constraints remain absolute: never send guessed commands; never use OTA/D
 
 Latest user evidence: the actual watch reports 240×286 pixels, watch model H22, main model LY726, config 0, algorithm 2. The user reports that time synchronization works on the watch. The latest supplied diagnostic export's time-sync field says “Not attempted” for that session, so preserve the distinction. See `docs/DEVICE_PROFILE.md` and `docs/PROTOCOL_RESEARCH.md`.
 
-Main commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6` adds the opt-in automatic time-sync setting; Actions run `47361486592` passed and automatic behavior remains physically untested. Commit `d93dedd2e8df66faffc7b3499c92270b6b807956` added offline-only data/finish frame encoders and tests; Actions run `47375243757` passed. Code review then identified that the encoder must enforce the config-selected 120/200-byte limit, so the current correction adds config as an input and tests both boundaries. No BLE call site or watch operation exists. Local workspace execution remains unavailable; use GitHub Actions for verification.
+Time sync commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6` passed Actions run `47361486592`; automatic behavior remains physically untested. Offline dial-frame commit `d93dedd2e8df66faffc7b3499c92270b6b807956` passed run `47375243757`. Its config-bound correction is commit `3c6c0e36c7ad29c62677d00b92754d19bb6ab712`, which passed run `47384756039`. Current batch updates the crop regression tests to the physical 240×286 display and adds an exact-default geometry case. Local execution is unavailable; use matching Actions. No watch operation was performed.
 
 Historical sections below are preserved for audit. Their earlier statements about project scope, APK availability, dimensions, signing and feature status are superseded by this current snapshot and later dated entries.
 
@@ -32,8 +32,8 @@ Keep the companion offline-first and owner-controlled. Implement only T700 featu
 - Canonical repository: `Batmancpu/brrWatch`; primary branch `main`.
 - Active Android module: `companion/`, Kotlin and Jetpack Compose, minSdk 26 / targetSdk 35, package `io.github.batmancpu.watchcompanion`.
 - Latest release: signed v0.4.2, versionCode 7; permanent owner signing identity retained.
-- Latest verified main: `d93dedd2e8df66faffc7b3499c92270b6b807956`; matching Actions run `47375243757` passed.
-- Current correction makes each offline data frame enforce the selected configuration's 120/200-byte limit; Actions result is pending. No BLE call site or upload UI is added.
+- Latest verified main: `3c6c0e36c7ad29c62677d00b92754d19bb6ab712`; matching Actions run `47384756039` passed.
+- Current crop regression update targets the physically reported 240×286 display; matching Actions result is pending. No BLE call site or upload UI is added.
 
 ## 4. User environment and constraints
 
@@ -251,3 +251,7 @@ The current source change adds typed offline frame encoders for 0x1F/key 0x01 da
 
 ## 2026-12-04 — enforce configured dial chunk size
 Review of the offline codec found that it selected the correct 120/200-byte limit in a helper but did not apply the smaller limit to individual frames. The encoder now requires the config byte and rejects chunks over that profile's selected limit. Added boundary coverage; no protocol call site or hardware transmission is enabled.
+
+
+## 2026-12-04 — crop geometry regression coverage
+Updated the pure geometry tests from the obsolete 240×285 estimate to the physical 240×286 profile and added an exact fallback rectangle case. The actual preview and local PNG export already share the same crop geometry; this change aligns regression evidence with the watch-reported dimensions.
