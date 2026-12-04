@@ -4,7 +4,7 @@ APK class/manifest presence is not proof of active watch support. Except standar
 |---|---|---|
 | Discovery, connection | BleManager, BluetoothLeService, BaseLeService | Prior v0.2 physical success; v0.3.1 CI only |
 | Battery, identity | Profile standard 180F/180A | Prior physical success; implemented |
-| Time/date | SDKCmdMannager.synchronTime / SendData | Framing extracted; target ack unknown; not implemented |
+| Time/date | SDKCmdMannager.synchronTime / SendData | Explicit single-write test implemented and CI tested; target ACK/display verification pending |
 | Notifications, WhatsApp/SMS | NotifyService, MessageSettingActivity, getSendPushRemindValue | Android opt-in permission and target encoding pending; no forwarding |
 | Incoming call | getSetCallRemindValue | Call detection consent, target callback pending |
 | Contacts | SynContractsActivity, getSynContractValue | Target unknown; permission not requested |
