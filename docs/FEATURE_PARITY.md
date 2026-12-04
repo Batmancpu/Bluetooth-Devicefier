@@ -21,7 +21,7 @@ APK class/manifest presence is not proof of active watch support. Except standar
 | Accounts, payments, social, cloud maps, voice chat | RegisterActivity, PayQrcodeActivity, SportMapActivity, SpeakUserListActivity | Excluded unless genuine owner-approved feature |
 | OTA/reset | multiple OTA screens and SDKs | Prohibited |
 
-Current status labels: connection/battery/device info have owner-supplied physical evidence; manual time sync is owner-reported physically working; automatic time sync is implemented with an offline-tested gate but its automatic path still needs physical validation; the crop editor and protocol parsers are offline-tested; daily steps/distance/calories decoding is implemented with synthetic tests and awaits CI plus comparison with watch values; face upload, notifications/calls to watch, settings, other health sensors and health history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
+Current status labels: connection/battery/device info have owner-supplied physical evidence; manual time sync is owner-reported physically working; automatic time sync is implemented with an offline-tested gate but its automatic path still needs physical validation; the crop editor and protocol parsers are offline-tested; daily steps/distance/calories decoding is implemented and CI-tested (43 JUnit tests total), but awaits comparison with watch values; face upload, notifications/calls to watch, settings, other health sensors and health history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
 
 
 ### 2026-12-04 — physical time sync and offline face editor
