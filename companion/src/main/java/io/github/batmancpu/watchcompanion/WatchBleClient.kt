@@ -22,6 +22,8 @@ import android.os.Handler
 import android.os.Looper
 import java.util.ArrayDeque
 import java.util.UUID
+import java.time.Instant
+import java.time.ZoneId
 
 data class WatchTarget(
     val device: BluetoothDevice,
@@ -39,13 +41,15 @@ data class WatchState(
     val serviceCount: Int = 0,
     val listening: Boolean = false,
     val packetCounts: Map<String, Int> = emptyMap(),
-    val totalEvents: Int = 0
+    val totalEvents: Int = 0,
+    val uartListening: Boolean = false,
+    val timePending: Boolean = false,
+    val timeResult: String = "Not attempted"
 )
 
 /**
  * Single-device, foreground-only BLE controller.
- * This client never writes application data to the watch. Only optional, user-approved
- * CCCD writes (01 00) to known NOTIFY paths can occur, to observe watch-origin events.
+ * Only explicitly initiated, typed time-sync test and approved CCCD writes are allowed.
  */
 @SuppressLint("MissingPermission")
 class WatchBleClient(
@@ -74,6 +78,9 @@ class WatchBleClient(
     private var operationTimeout: Runnable? = null
     private val observed = mutableListOf<WatchEvent>()
     private val counts = linkedMapOf<String, Int>()
+    private data class TimeAttempt(val characteristic: BluetoothGattCharacteristic,
+        var writeConfirmed: Boolean = false, var ack: FitProTimeCodec.Ack? = null)
+    private var timeAttempt: TimeAttempt? = null
 
     fun snapshot(): WatchState = state
     fun events(): List<WatchEvent> = observed.toList()
@@ -255,7 +262,8 @@ class WatchBleClient(
                 clearTimeout()
                 val channel = descriptor.characteristic.uuid.toString()
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    publish(state.copy(listening = true))
+                    publish(state.copy(listening = true, uartListening = state.uartListening ||
+                        channel == ProtocolSafety.VENDOR_UART_NOTIFY))
                     log("Observation enabled: " + channel)
                 } else {
                     try { g.setCharacteristicNotification(descriptor.characteristic, false) } catch (_: Exception) {}
@@ -263,6 +271,19 @@ class WatchBleClient(
                 }
                 activeSubscription = null
                 subscribeNext()
+            }
+        }
+
+        override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            handler.post {
+                val attempt = timeAttempt ?: return@post
+                if (gatt !== g || attempt.characteristic !== ch) return@post
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    finishTime("GATT write failed (status $status); watch acceptance unknown.")
+                    return@post
+                }
+                attempt.writeConfirmed = true
+                completeTimeIfReady(attempt)
             }
         }
 
@@ -291,7 +312,7 @@ class WatchBleClient(
             log("Wait for service discovery.")
             return
         }
-        if (activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+        if (timeAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Bluetooth operation in progress; retry shortly.")
             return
         }
@@ -380,7 +401,7 @@ class WatchBleClient(
             log("Watch event observation is already active. Disconnect to stop.")
             return
         }
-        if (activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+        if (timeAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Bluetooth operation in progress; retry shortly.")
             return
         }
@@ -450,11 +471,84 @@ class WatchBleClient(
         }
     }
 
+    /** One explicit normal time-setting test; no retries or implicit pairing. */
+    fun testSetWatchTime() {
+        val g = gatt ?: return
+        if (state.connection != "Connected" || !state.uartListening || state.timeResult != "Not attempted" ||
+            state.info["Manufacturer"] != "LY716" || state.info["Firmware"] != "V09708" ||
+            state.info["Hardware"] != "01" || state.info["Model"] != "MI RC" ||
+            timeAttempt != null || activeRead != null || reads.isNotEmpty() ||
+            activeSubscription != null || subscriptions.isNotEmpty()) {
+            log("Time test blocked: exact device identity, UART observation and idle connection required.")
+            return
+        }
+        val ch = characteristic(ProtocolSafety.VENDOR_UART_SERVICE,
+            "6e400002-b5a3-f393-e0a9-e50e24dcca9d")
+        if (ch == null || ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE == 0) {
+            log("Time test blocked: confirmed write-with-response endpoint required.")
+            return
+        }
+        val bytes = try { FitProTimeCodec.encode(Instant.now(), ZoneId.systemDefault()) }
+            catch (_: Exception) { log("Phone time outside supported range."); return }
+        val attempt = TimeAttempt(ch)
+        timeAttempt = attempt
+        publish(state.copy(timePending = true, timeResult = "Awaiting GATT result and watch ACK"))
+        try {
+            val started = if (Build.VERSION.SDK_INT >= 33) {
+                g.writeCharacteristic(ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
+                    BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                @Suppress("DEPRECATION")
+                ch.value = bytes
+                @Suppress("DEPRECATION")
+                g.writeCharacteristic(ch)
+            }
+            if (!started) {
+                finishTime("Write not started; no acceptance confirmed.")
+                return
+            }
+            scheduleTimeout {
+                if (timeAttempt === attempt) {
+                    finishTime("Timed out; watch acceptance unknown. Reconnect before retrying.")
+                    disconnect()
+                }
+            }
+        } catch (_: Exception) {
+            finishTime("Write error; watch acceptance unknown.")
+            disconnect()
+        }
+    }
+
+    private fun completeTimeIfReady(attempt: TimeAttempt) {
+        if (!attempt.writeConfirmed) return
+        when (attempt.ack) {
+            FitProTimeCodec.Ack.ACCEPTED -> finishTime("Watch ACK received. Check the displayed time to confirm.")
+            FitProTimeCodec.Ack.REJECTED -> finishTime("Watch reported rejection.")
+            null -> Unit
+        }
+    }
+
+    private fun finishTime(result: String) {
+        clearTimeout()
+        timeAttempt = null
+        publish(state.copy(timePending = false, timeResult = result))
+        log(result)
+    }
+
     private fun record(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
         if (gatt !== g || !state.listening) return
         val serviceUuid = ch.service?.uuid?.toString() ?: return
         val uuid = ch.uuid.toString()
         if (!ProtocolSafety.canObserve(serviceUuid, uuid)) return
+        if (serviceUuid == ProtocolSafety.VENDOR_UART_SERVICE && uuid == ProtocolSafety.VENDOR_UART_NOTIFY) {
+            val attempt = timeAttempt
+            if (attempt != null && attempt.ack == null) {
+                attempt.ack = FitProTimeCodec.parseAck(value)
+                completeTimeIfReady(attempt)
+            }
+        }
         counts[uuid] = (counts[uuid] ?: 0) + 1
         if (observed.size >= 256) observed.removeAt(0)
         // Exact watch-origin bytes remain local in RAM. Raw export requires a separate UI toggle.
@@ -481,6 +575,7 @@ class WatchBleClient(
 
     fun disconnect() {
         stopScan()
+        if (timeAttempt != null) finishTime("Disconnected; watch acceptance unknown.")
         serial++
         clearTimeout()
         reads.clear()
@@ -493,7 +588,7 @@ class WatchBleClient(
             try { old.disconnect() } catch (_: Exception) {}
             try { old.close() } catch (_: Exception) {}
         }
-        publish(state.copy(connection = "Disconnected", listening = false))
+        publish(state.copy(connection = "Disconnected", listening = false, uartListening = false, timePending = false))
     }
 
     fun close() = disconnect()

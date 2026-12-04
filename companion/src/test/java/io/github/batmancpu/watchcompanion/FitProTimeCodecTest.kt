@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FitProTimeCodecTest {
@@ -32,6 +33,17 @@ class FitProTimeCodecTest {
         val instant = Instant.parse("2026-07-01T12:00:00Z")
         assertEquals(frame("2026-07-01T08:00:00"),
             ProtocolSafety.toHex(FitProTimeCodec.encode(instant, ZoneId.of("America/New_York"))))
+    }
+
+    @Test fun acceptsOnlyMatchingWellFormedAcknowledgements() {
+        val ack = byteArrayOf(0xdc.toByte(), 0, 3, 0x12, 1, 1)
+        assertEquals(FitProTimeCodec.Ack.ACCEPTED, FitProTimeCodec.parseAck(ack))
+        assertEquals(FitProTimeCodec.Ack.REJECTED, FitProTimeCodec.parseAck(ack.copyOf().apply { this[5] = 0 }))
+        assertNull(FitProTimeCodec.parseAck(ack.copyOf().apply { this[4] = 2 }))
+        assertNull(FitProTimeCodec.parseAck(ack.copyOf().apply { this[2] = 4 }))
+        assertNull(FitProTimeCodec.parseAck(ack.copyOf().apply { this[5] = 2 }))
+        assertNull(FitProTimeCodec.parseAck(ack.copyOf(5)))
+        assertNull(FitProTimeCodec.parseAck(byteArrayOf()))
     }
 
     @Test(expected = IllegalArgumentException::class)

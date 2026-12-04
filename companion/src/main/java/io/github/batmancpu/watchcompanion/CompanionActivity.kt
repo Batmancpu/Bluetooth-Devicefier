@@ -288,10 +288,17 @@ class CompanionActivity : ComponentActivity() {
                         .format(Date())
                 }) { Text("Read phone clock") }
                 Text("Phone time: " + phoneClock)
-                Text("Watch time sync is NOT yet enabled: its proprietary command is unverified.")
+                Text("Experimental time sync: exact firmware profile only. Set the watch to the current phone time; no automatic retry.")
+                Button(enabled = connected && watch.uartListening && !watch.timePending && watch.timeResult == "Not attempted" &&
+                    watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                    watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
+                    onClick = { withPermissions { client.testSetWatchTime() } }) {
+                    Text("Set watch time — explicit test")
+                }
+                Text(watch.timeResult)
             }
             Section("3 · Watch-origin BLE packets") {
-                Text("Watch-specific channels only: battery, …CCA9D/0003, FFFF/FF11. " +
+                Text("Watch-specific channels only: battery and …CCA9D/0003. " +
                     "A previous watch test received two 20-byte packets.")
                 Button(enabled = connected && !watch.listening,
                     onClick = { withPermissions { client.observeWatchEvents() } }) {
@@ -302,7 +309,7 @@ class CompanionActivity : ComponentActivity() {
                 watch.packetCounts.forEach { (uuid, count) ->
                     Text(uuid + " : " + count)
                 }
-                Text("Disconnect to stop. No vendor packets are transmitted.")
+                Text("Disconnect to stop. Only the explicit time test can transmit a typed vendor command.")
             }
             Section("4 · Phone notification privacy") {
                 Text("This sideloaded APK does not request Notification Access, SMS, call logs, " +

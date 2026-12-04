@@ -6,9 +6,23 @@ import java.time.ZoneId
 
 /**
  * Offline interoperability codec for the APK-confirmed packed local-time command.
- * Deliberately not connected to GATT: device-level ACK and capability gating are pending.
+ * Hardware use is limited to a one-shot explicit owner test on the corroborated profile.
  */
 internal object FitProTimeCodec {
+    enum class Ack { ACCEPTED, REJECTED }
+
+    /** Conservative interpretation of the reference receive path; unknown frames are not success. */
+    fun parseAck(frame: ByteArray): Ack? {
+        if (frame.size !in 6..20 || (frame[0].toInt() and 255) != 0xdc) return null
+        val length = ((frame[1].toInt() and 255) shl 8) or (frame[2].toInt() and 255)
+        if (length != frame.size - 3 || frame[3].toInt() != 0x12 || frame[4].toInt() != 1) return null
+        return when (frame.last().toInt()) {
+            1 -> Ack.ACCEPTED
+            0 -> Ack.REJECTED
+            else -> null
+        }
+    }
+
     fun encode(instant: Instant, zone: ZoneId): ByteArray =
         encode(LocalDateTime.ofInstant(instant, zone))
 
