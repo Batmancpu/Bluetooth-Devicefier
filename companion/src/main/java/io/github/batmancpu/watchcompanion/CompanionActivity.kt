@@ -65,6 +65,7 @@ class CompanionActivity : ComponentActivity() {
     private var imageLoading by mutableStateOf(false)
     private var imageGeneration = 0
     private var faceSource by mutableStateOf<FaceSource?>(null)
+    private var localWallpaperName by mutableStateOf<String?>(null)
     private val faceWidth get() = (watch.dialWidth ?: FaceLab.PREVIEW_WIDTH).toString()
     private val faceHeight get() = (watch.dialHeight ?: FaceLab.PREVIEW_HEIGHT).toString()
     private val appVersion by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown" }
@@ -112,6 +113,7 @@ class CompanionActivity : ComponentActivity() {
                     runOnUiThread {
                         if (generation != imageGeneration || isDestroyed) { decoded.recycle(); return@runOnUiThread }
                         faceBitmap = decoded
+                        localWallpaperName = "Imported photo"
                         faceSource = FaceSource(decoded.width, decoded.height)
                         faceCrop = FaceCrop()
                         imageLoading = false
@@ -179,6 +181,16 @@ class CompanionActivity : ComponentActivity() {
         results.add(ExperimentResult(active.label, active.startedMs, System.currentTimeMillis(), w))
         activeExperiment = null
         note("Recorded: " + active.label + " / watch-origin packets " + w)
+    }
+
+    private fun selectLocalWallpaper(preset: LocalWallpaper) {
+        if (imageLoading) return
+        val bitmap = LocalWallpaperArt.create(preset)
+        faceBitmap = bitmap
+        faceSource = FaceSource(bitmap.width, bitmap.height)
+        faceCrop = FaceCrop()
+        localWallpaperName = preset.title
+        note("Local wallpaper selected. Nothing sent to watch.")
     }
 
     private fun exportFace(uri: Uri) {
@@ -709,7 +721,22 @@ class CompanionActivity : ComponentActivity() {
     @Composable private fun WallpaperTab() {
         val connected = watch.connection == "Connected"
         Text("Customize", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Section("T700 wallpaper · phone only") {
+        Section("Wallpaper studio · phone only") {
+            Text("Choose an original design or import a photo. All editing and export happen on this phone.")
+            LocalWallpaperGallery(selectedName = localWallpaperName, available = !imageLoading, onSelect = ::selectLocalWallpaper)
+            Text("The crop preview and PNG export are local. Watch upload is not enabled: the exact model font/template and this firmware's normal-transfer completion response are still unverified. No photo or watch-changing command is sent here.")
+            Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) {
+                Text(if (imageLoading) "Loading…" else "Choose phone image")
+            }
+            Text(localWallpaperName ?: "No wallpaper selected", style = MaterialTheme.typography.titleMedium)
+            WatchFacePreview(faceBitmap, faceCrop, faceWidth.toInt(), faceHeight.toInt()) { faceCrop = it }
+            Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")
+            Button(enabled = faceBitmap != null && !imageLoading,
+                onClick = { saveFace.launch("T700-offline-face-preview.png") }) {
+                Text("Export cropped PNG — local only")
+            }
+        }
+        Section("Display information · read only") {
             Text(if (watch.dialWidth != null) {
                 "Watch-reported display: $faceWidth × $faceHeight pixels" +
                     (watch.dialInfo?.let { " · ${it.mainModel}/${it.watchModel} · algorithm ${it.algorithm}" } ?: "")
@@ -721,16 +748,6 @@ class CompanionActivity : ComponentActivity() {
                 Text("Read watch display dimensions")
             }
             Text(watch.dialResult)
-            Text("The crop preview and PNG export are local. Watch upload is not enabled: the exact model font/template and this firmware's normal-transfer completion response are still unverified. No photo or watch-changing command is sent here.")
-            Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) {
-                Text(if (imageLoading) "Loading…" else "Choose phone image")
-            }
-            WatchFacePreview(faceBitmap, faceCrop, faceWidth.toInt(), faceHeight.toInt()) { faceCrop = it }
-            Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")
-            Button(enabled = faceBitmap != null && !imageLoading,
-                onClick = { saveFace.launch("T700-offline-face-preview.png") }) {
-                Text("Export cropped PNG — local only")
-            }
         }
         Section("Upload status") {
             Text("Watch uploads are disabled for this Android-only overhaul. Preview and PNG export do not change the physical watch.")

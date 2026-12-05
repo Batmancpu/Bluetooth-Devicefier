@@ -148,3 +148,7 @@ Show only actual existing connection and candidate activity values; no invented 
 
 ## 2026-12-05 — Local appearance and settings
 Settings navigation, search, theme and reduced motion are phone-only. Persist appearance separately from watch state; retain all device read controls and their gates.
+
+
+## 2026-12-05 — Local wallpaper gallery
+Original procedural presets are generated on demand at 480 × 572 and use the existing exact target crop/export pipeline. No watch transfer, new commands or external asset fetches.

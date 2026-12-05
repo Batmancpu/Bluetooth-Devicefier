@@ -375,3 +375,7 @@ Batch 3 commit aa489febeb4f5ef650bd6448024869db4e3beaf4 passed exact-commit Andr
 
 ## 2026-12-05 — Android-only UI batch 5
 Batch 4 commit d453c60345c9614a888194d66d2393c015bdd8ba passed Android workflow 47506730040. Batch 5 adds searchable grouped settings, separate read-only device/diagnostics/about/appearance pages, persistent phone-only system/light/dark and reduced-motion settings, and settings search unit tests. The existing device-related callback lines are unchanged; no BLE, permission, firmware, face transfer, dependency or manifest changes. CI pending for batch 5. Next: local customization studio and elastic glass polish, then release validation.
+
+
+## 2026-12-05 — Android-only UI batch 6
+Batch 5 commit 6bd0fb8ba50abc7156c258274b7708f1150b5b62 passed exact-commit Android workflow 47506931820. Batch 6 adds six original procedural wallpaper presets and a phone-local gallery, uses the existing crop/export pipeline and separates display-information reads from editing. Imported photos still work; selected artwork stays in memory until exported. No new device operations, transfer, permissions or changes to FaceLab. Operation callbacks compared unchanged. CI pending; no signed release or hardware operations. Next: elastic phone UI refinement and final release checks.
