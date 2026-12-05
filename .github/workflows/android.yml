@@ -48,10 +48,20 @@ jobs:
             echo "Unexpected INTERNET permission; refusing to publish" >&2
             exit 1
           fi
+      - id: app_version
+        name: Read app version for artifact label
+        shell: bash
+        run: |
+          VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' companion/build.gradle.kts)"
+          if [[ ! "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Could not read a valid application versionName" >&2
+            exit 1
+          fi
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
       - name: Upload companion APK
         uses: actions/upload-artifact@v4
         with:
-          name: T700-Companion-0.3.1-debug-APK
+          name: T700-Companion-v${{ steps.app_version.outputs.version_name }}-debug-APK
           path: companion/build/outputs/apk/debug/companion-debug.apk
           if-no-files-found: error
           retention-days: 30
