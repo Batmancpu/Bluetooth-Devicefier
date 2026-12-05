@@ -4,9 +4,11 @@
 **Repository:** Batmancpu/brrWatch (previous URL `Bluetooth-Devicefier` redirects)
 **Primary branch:** main  
 **Active application:** T700 Companion
-**Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
-**Latest verified source commit:** `7b13f4dd7f7a32e072ca5551c5b0bcae078660bc` (Actions run `47483802619` SUCCESS; 63 annotated tests)
-**Current release batch:** v0.4.3 / versionCode 8; exact-version release build and signed publication pending.
+**Latest verified release:** v0.4.3 (versionCode 8), permanent signed GitHub Release
+**Latest verified release source:** `26ede901298da229567842db6013d9694ad33942` (debug run `47484282793`; signed release run `47484282800`; 63 annotated tests)
+**APK:** 6,551,862 bytes; SHA-256 `5570aeec6cd4c95a6adc145772c58d1d41f21a216048c6f1917bc2aa3468aa2f`
+**Certificate SHA-256:** `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153`
+**Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.3
 
 ## Current authoritative objective — 2026-12-05
 
@@ -16,7 +18,7 @@ Safety constraints remain absolute: never send guessed commands; never use OTA/D
 
 Latest user evidence: the actual watch reports 240×286 pixels, watch model H22, main model LY726, config 0, algorithm 2. The user reports that time synchronization works on the watch. The latest supplied diagnostic export's time-sync field says “Not attempted” for that session, so preserve the distinction. See `docs/DEVICE_PROFILE.md` and `docs/PROTOCOL_RESEARCH.md`.
 
-Time sync commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6` passed run `47361486592`; offline dial-frame commit `d93dedd2e8df66faffc7b3499c92270b6b807956` passed run `47375243757`; the chunk-bound correction `3c6c0e36c7ad29c62677d00b92754d19bb6ab712` passed run `47384756039`; crop regression `57cf2bc288177cde8d7fbc887a08a0131d2a41d6` passed run `47385509676`; and raw-packet removal `775aae71dafaf1e03ddf65d52ca4a6c171ac48be` passed run `47386600005`. Commit `6fac42b1d7e415a4d98f44c6ca4baf154a64a2ea` adds a read-only daily activity notification decoder and transient UI summary; run `47390241772` passed all 43 JUnit tests, APK build, signature/alignment/package checks and artifact upload. Commit `f32a9a43ad5ade8130e3a13d4ade985fe16ed10e` implements the exact APK-derived manual daily-summary read request; run `47482039754` passed with 52 tests. Alarm-list read-only candidate commit `98abf9e8494d316bedabd511c4bd7f4d1b6178ad` passed run `47483383907` with 62 tests. Parser hardening commit `7b13f4dd7f7a32e072ca5551c5b0bcae078660bc` passed run `47483802619`, including the new invalid-date/leap-day test (63 tests total), APK build, signature/alignment/package/permission verification and artifact upload. The alarm query has not been physically tested, and no watch command was sent by the agent. The CI APK is debug-signed, not a production release.
+Time sync commit `877a343c555a8d852e5777b5fe86d7ae2b1845e6` passed run `47361486592`; offline dial-frame commit `d93dedd2e8df66faffc7b3499c92270b6b807956` passed run `47375243757`; the chunk-bound correction `3c6c0e36c7ad29c62677d00b92754d19bb6ab712` passed run `47384756039`; crop regression `57cf2bc288177cde8d7fbc887a08a0131d2a41d6` passed run `47385509676`; and raw-packet removal `775aae71dafaf1e03ddf65d52ca4a6c171ac48be` passed run `47386600005`. Commit `6fac42b1d7e415a4d98f44c6ca4baf154a64a2ea` adds a read-only daily activity notification decoder and transient UI summary; run `47390241772` passed all 43 JUnit tests, APK build, signature/alignment/package checks and artifact upload. Commit `f32a9a43ad5ade8130e3a13d4ade985fe16ed10e` implements the exact APK-derived manual daily-summary read request; run `47482039754` passed with 52 tests. Alarm-list candidate commit `98abf9e8494d316bedabd511c4bd7f4d1b6178ad` passed run `47483383907` with 62 tests; invalid-date/leap-day parser hardening commit `7b13f4dd7f7a32e072ca5551c5b0bcae078660bc` passed run `47483802619` with 63 tests. Release commit `26ede901298da229567842db6013d9694ad33942` passed debug run `47484282793` and signed release run `47484282800`; permanent certificate `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153` was verified. Public non-draft/non-prerelease v0.4.3/code 8 points to that exact commit. APK size 6,551,862 bytes, SHA-256 `5570aeec6cd4c95a6adc145772c58d1d41f21a216048c6f1917bc2aa3468aa2f`; checksum independently matched after downloading the asset. Link https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.3. Alarm and daily-summary requests remain physically unverified; no agent sent BLE commands.
 
 Historical sections below are preserved for audit. Their earlier statements about project scope, APK availability, dimensions, signing and feature status are superseded by this current snapshot and later dated entries.
 
@@ -32,9 +34,9 @@ Keep the companion offline-first and owner-controlled. Implement only T700 featu
 
 - Canonical repository: `Batmancpu/brrWatch`; primary branch `main`.
 - Active Android module: `companion/`, Kotlin and Jetpack Compose, minSdk 26 / targetSdk 35, package `io.github.batmancpu.watchcompanion`.
-- Latest release: signed v0.4.2, versionCode 7; permanent owner signing identity retained.
-- Latest verified main: `df100510dce184cb0ec1b1b8be4aa053e2ef30dd` (handoff-only commit; last source validation is `f32a9a43ad5ade8130e3a13d4ade985fe16ed10e`, Actions run `47482039754` passed).
-- Current privacy cleanup replaces a raw notification test capture with synthetic parser data and removes the raw bytes from current docs; matching Actions result is pending.
+- Latest release: signed v0.4.3, versionCode 8; permanent owner signing identity retained and verified.
+- Latest verified release source: `26ede901298da229567842db6013d9694ad33942`; release run `47484282800` passed and published direct APK/checksum assets.
+- Current privacy cleanup replaced a raw notification test capture with a synthetic parser fixture and removed the raw bytes from current docs; run `47386600005` passed. Historical commits remain immutable.
 
 ## 4. User environment and constraints
 
