@@ -9,11 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -60,18 +63,46 @@ internal fun Modifier.samplePhoneBackdrop(backdrop: PhoneBackdrop?): Modifier {
     return composed {
         val sample = rememberGraphicsLayer()
         var origin by remember { mutableStateOf(Offset.Zero) }
-        Modifier.onGloballyPositioned { origin = it.positionInRoot() }.drawWithContent {
-            if (size.width >= 1f && size.height >= 1f && backdrop.source.size != IntSize.Zero) {
-                val offset = origin - backdrop.sourceOrigin
-                val radius = 12.dp.toPx()
-                // RenderEffect affects this small glass layer, not foreground labels.
-                sample.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
-                sample.record {
-                    translate(-offset.x, -offset.y) { drawLayer(backdrop.source) }
+        Modifier.onGloballyPositioned { origin = it.positionInRoot() }.drawWithCache {
+            val radius = 12.dp.toPx()
+            val effect = if (Build.VERSION.SDK_INT >= 33 && size.width > 1f && size.height > 1f) {
+                runCatching { lensEffect(size.width, size.height, radius, 3.dp.toPx()) }.getOrNull()
+            } else null
+            // Reuse the effect until size/density changes; no shader creation on scroll frames.
+            sample.renderEffect = effect ?: BlurEffect(radius, radius, TileMode.Clamp)
+            onDrawWithContent {
+                if (size.width >= 1f && size.height >= 1f && backdrop.source.size != IntSize.Zero) {
+                    val offset = origin - backdrop.sourceOrigin
+                    sample.record {
+                        translate(-offset.x, -offset.y) { drawLayer(backdrop.source) }
+                    }
+                    drawLayer(sample)
                 }
-                drawLayer(sample)
+                drawContent()
             }
-            drawContent()
         }
     }
+}
+
+// Original bounded lens displacement: distorts only the sampled navigation
+// backdrop, never icons, text, input coordinates or device content.
+@android.annotation.TargetApi(33)
+private fun lensEffect(width: Float, height: Float, blur: Float, strength: Float): RenderEffect {
+    val shader = android.graphics.RuntimeShader("""
+        uniform shader image;
+        uniform float2 resolution;
+        uniform float strength;
+        half4 main(float2 p) {
+            float2 halfSize = max(resolution * 0.5, float2(1.0));
+            float2 q = (p - halfSize) / halfSize;
+            float edge = smoothstep(0.48, 1.0, max(abs(q.x), abs(q.y)));
+            float2 warped = clamp(p - q * edge * strength, float2(0.0), resolution - float2(1.0));
+            return image.eval(warped);
+        }
+    """.trimIndent())
+    shader.setFloatUniform("resolution", width, height)
+    shader.setFloatUniform("strength", strength)
+    val blurred = android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP)
+    val lens = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "image")
+    return android.graphics.RenderEffect.createChainEffect(lens, blurred).asComposeRenderEffect()
 }

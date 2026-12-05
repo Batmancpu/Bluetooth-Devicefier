@@ -589,7 +589,7 @@ class CompanionActivity : ComponentActivity() {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Live backdrop blur", fontWeight = FontWeight.SemiBold)
-                            Text(if (Build.VERSION.SDK_INT >= 31) "Sample and blur content behind the floating navigation bar. Turn off for a lightweight solid-glass fallback."
+                            Text(if (Build.VERSION.SDK_INT >= 31) "Blur content behind the floating bar; Android 13+ also adds a subtle lens effect. Turn off for lightweight glass."
                                 else "Live blur needs Android 12 or later. Lightweight glass is used here.",
                                 style = MaterialTheme.typography.bodySmall)
                         }

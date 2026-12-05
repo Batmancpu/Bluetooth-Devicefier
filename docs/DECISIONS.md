@@ -160,3 +160,7 @@ Use original, dependency-free Compose spring and layer transforms with existing 
 
 ## 2026-12-05 — Compatible phone backdrop
 Use Compose local graphics layers and API 31+ blur with a phone-local opt-out and solid fallback. Do not upgrade the entire toolchain to port brrMusic or modify watch capabilities.
+
+
+## 2026-12-05 — Bounded native phone lens
+Cache the optical effect and keep Android 13+ shader displacement isolated to the navigation backdrop. Fall back to blur if shader setup fails; do not alter foreground touch geometry or device code.

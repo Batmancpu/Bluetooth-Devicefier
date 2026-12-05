@@ -387,3 +387,7 @@ Batch 6 commit 5b479916113e0b5be8b1c5ce5598bb45c2c27e32 passed Android workflow 
 
 ## 2026-12-05 — Android-only UI batch 8
 Batch 7 commit 6e947f3336b35ec15064fe80cf3c91d609e6262f passed Android workflow 47507370192. Batch 8 adds a phone-local Compose graphics-layer backdrop blur for floating navigation on API 31+, with a persistent opt-out, fallback, and scroll content behind the bar. This uses bounded local GPU layers and does not save screen images or access device operations. No new dependencies; brrMusic uses Kotlin 2.3.20 and Foundation 1.10.0 while this app uses Kotlin 2.0.21 and older Compose BOM, so avoid wholesale port. Full optical refraction and physical UI/performance validation remain pending. Existing device callbacks unchanged. CI pending, no hardware operations. Next: exact-commit safety audit and signed Android milestone release if validated.
+
+
+## 2026-12-05 — Android-only UI batch 9
+Batch 8 commit 9709e71bee13e7c3456178ee6f966db862432513 passed exact-commit Android workflow 47507675001. Batch 9 caches navigation blur effects by size/density and adds an original bounded AGSL lens distortion on API 33+, with blur fallback on shader setup failure and solid fallback/opt-out. No device or permission code changes. Repository-wide blob comparison before batch 9 showed all BLE, protocol, safety, crop/export and manifest files unchanged from baseline a3a38393edae8cfc9f9a0b1b72c1367d3b700360. Physical visual/GPU validation remains outstanding. CI pending; no hardware operations. Next: signed Android-only UI milestone release after CI.
