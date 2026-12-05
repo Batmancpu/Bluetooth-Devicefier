@@ -1,5 +1,8 @@
 package io.github.batmancpu.watchcompanion
 
+import java.time.DateTimeException
+import java.time.LocalDate
+
 /** Read-only alarm-list request and strict decoder traced to HiWatch Pro's alarm list path. */
 internal object FitProAlarmCodec {
     data class AlarmRecord(
@@ -51,7 +54,12 @@ internal object FitProAlarmCodec {
             val hour = ((packed ushr 20) and 0x1f).toInt()
             val minute = ((packed ushr 14) and 0x3f).toInt()
             val repeatMask = (packed and 0xff).toInt()
-            if (month !in 1..12 || day !in 1..31 || hour !in 0..23 || minute !in 0..59) return null
+            if (hour !in 0..23 || minute !in 0..59) return null
+            try {
+                LocalDate.of(year, month, day)
+            } catch (_: DateTimeException) {
+                return null
+            }
             records += AlarmRecord(year, month, day, hour, minute, repeatMask)
             offset += RECORD_SIZE
         }

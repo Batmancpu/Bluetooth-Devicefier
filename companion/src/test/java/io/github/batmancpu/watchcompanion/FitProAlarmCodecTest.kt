@@ -41,6 +41,14 @@ class FitProAlarmCodecTest {
         assertNull(FitProAlarmCodec.parse(response(listOf(FitProAlarmCodec.AlarmRecord(2026, 12, 5, 7, 45, 0))).apply { this[8] = 0 }))
     }
 
+    @Test fun rejectsImpossibleCalendarDatesAndAcceptsLeapDay() {
+        assertNull(FitProAlarmCodec.parse(response(listOf(FitProAlarmCodec.AlarmRecord(2026, 2, 29, 7, 45, 0)))))
+        assertEquals(
+            listOf(FitProAlarmCodec.AlarmRecord(2028, 2, 29, 7, 45, 0)),
+            FitProAlarmCodec.parse(response(listOf(FitProAlarmCodec.AlarmRecord(2028, 2, 29, 7, 45, 0))))
+        )
+    }
+
     private fun response(records: List<FitProAlarmCodec.AlarmRecord>): ByteArray {
         val payload = records.flatMap { record ->
             val packed = ((record.year - 2000).toLong() shl 34) or

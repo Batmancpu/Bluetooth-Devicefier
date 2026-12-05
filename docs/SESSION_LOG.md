@@ -292,3 +292,10 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Implementation:** add a manually initiated list-read only, exact identity/event-observation/idle gates, single attempt per connection, bounded 5-second response wait, strict frame-length validation and partial notification reassembly. Expose packed records only transiently in UI; do not save/export decoded values, and do not implement any alarm mutation controls. Repeat-byte interpretation remains raw/unknown. This is a candidate feature, not target-verified.
 
 **Validation:** six decoder tests and four policy tests added (62 annotated JUnit test methods total in source). `git diff --check` passed. Local Gradle is unavailable. Source commit `98abf9e8494d316bedabd511c4bd7f4d1b6178ad` passed GitHub Actions run `47483383907`: unit tests, APK build, signature/alignment/package/permission checks and artifact upload succeeded. The artifact is debug-signed, not a production release. Physical request validation remains pending; the agent sent no Bluetooth commands.
+
+## 2026-12-05 — alarm calendar validation
+**Starting point:** source commit `98abf9e8494d316bedabd511c4bd7f4d1b6178ad` passed Actions run `47483383907` (62 annotated tests).
+
+**Change:** strict alarm-list parsing now rejects impossible Gregorian dates (including month-end overflow and non-leap February 29) and accepts valid leap day. This is an offline decoder correction only; the watch command and UI are unchanged.
+
+**Validation:** one parser regression test added; total source count is 63 annotated JUnit tests. `git diff --check` passes. Local Gradle is unavailable; matching CI is pending. No watch command was sent.
