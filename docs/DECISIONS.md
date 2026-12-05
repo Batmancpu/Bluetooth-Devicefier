@@ -132,3 +132,7 @@ The group `0x15`/key `0x0D` request from HiWatch Pro 1.3.79 `getSportKeyDayGet(t
 
 ## 2026-12-05 — Owner restriction: Android-only visual overhaul
 The owner explicitly limits the brrWatch redesign to the Android companion presentation layer. Do not redesign the physical watch UI, upload faces, change watch settings, introduce new device commands/read requests, subscriptions, background polling, permissions, firmware/OTA/DFU/reset or alter existing BLE safety policies as part of this work. Keep existing deliberate operations and their exact gates unchanged. Wallpaper editing, previews and PNG export are phone-local only. Health UI may present existing data with truthful confidence/missing states; no fabricated measurements. This supersedes any broader feature authorization for the redesign. No agent may treat visual changes as authorization for hardware work. Proceed sequentially on main, verify each code batch in CI, and publish only a fully verified signed Android update.
+
+
+## 2026-12-05 — Four phone-only destinations
+Reorganize existing actions and read results; no new watch behavior. Keep diagnostics accessible from Settings and local wallpapers under Customize. Do not enable unverified health or watch-side features.
