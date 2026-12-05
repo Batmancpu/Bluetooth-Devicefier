@@ -12,8 +12,8 @@
 **Current feature status:** v0.4.5 includes a read-only DND schedule query derived from HiWatch Pro; response/value comparison on physical V09708 remains pending.
 **Release validation:** debug and signed workflows passed on the exact release commit; permanent certificate, package/version, APK signature, ZIP alignment, permissions, and published checksum were verified. The direct APK and checksum are available from the public release; release is Obtainium-ready. No DND query was sent by this agent.
 **Latest workflow artifact:** `T700-Companion-v0.4.5-debug-APK`, built by run `47488588748`; the published signed asset is `T700-Companion-v0.4.5.apk`.
-**Latest CI source:** `c11c9a647c59487bf78900e374e5d432836b28bb`; DND query source first passed on `05f8b312ce08ccea257abe38dc04886f1b4b393f` (run `47487648171`).
-**Current implementation batch:** read-only sedentary reminder query derived from HiWatch Pro key 3. Initial run `47490077623` exposed a Kotlin test-fixture Int/Byte mismatch; the narrow compile repair is on `main` pending its workflow result. The physical response remains unobserved; no setting write is implemented.
+**Latest CI source:** `e9a4a131c459182afb7707707175fdeb0676cf0b` (Android run `47490306911` SUCCESS; 84 annotated tests and debug APK verification passed).
+**Current implementation batch:** read-only sedentary reminder query derived from HiWatch Pro key 3; source and decoder/policy tests are CI-verified. Initial run `47490077623` exposed a Kotlin test-fixture Int/Byte mismatch; repair commit above passed. The physical response remains unobserved; no setting write is implemented.
 
 ## Current authoritative objective — 2026-12-05
 
