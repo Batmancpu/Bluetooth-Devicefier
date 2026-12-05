@@ -6,6 +6,7 @@
 **Active application:** T700 Companion
 **Latest verified release:** v0.4.2 (versionCode 7), permanent signed GitHub Release
 **Latest verified source commit:** `7b13f4dd7f7a32e072ca5551c5b0bcae078660bc` (Actions run `47483802619` SUCCESS; 63 annotated tests)
+**Current release batch:** v0.4.3 / versionCode 8; exact-version release build and signed publication pending.
 
 ## Current authoritative objective — 2026-12-05
 

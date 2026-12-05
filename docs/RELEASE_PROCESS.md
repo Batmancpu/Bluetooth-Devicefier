@@ -1,6 +1,6 @@
 # Permanent signing and release
-## Current verified state — 2026-12-04
-The owner has configured the required GitHub Actions secrets/variables and confirmed a recoverable private key backup. The permanent signing certificate SHA-256 is tracked in the verified v0.4.0–v0.4.2 release records; the private keystore and passwords are not in this repository. Current release is v0.4.2, versionCode 7, direct APK attached to the non-prerelease GitHub Release. Future releases must keep this exact signing identity, increase versionCode, run release unit tests/lint/build and all signature, alignment, package, permission and checksum checks, and publish only from the exact `main` commit. Do not create another key or claim signing is pending.
+## Current verified state — 2026-12-05
+The owner has configured the required GitHub Actions secrets/variables and confirmed a recoverable private key backup. The permanent signing certificate SHA-256 is tracked in the verified v0.4.0–v0.4.2 release records; the private keystore and passwords are not in this repository. Latest verified release remains v0.4.2, versionCode 7, direct APK attached to the non-prerelease GitHub Release. A v0.4.3/versionCode 8 release commit is now being prepared; do not call it published until its exact Actions run and release asset are verified. Future releases must keep this exact signing identity, increase versionCode, run release unit tests/lint/build and all signature, alignment, package, permission and checksum checks, and publish only from the exact `main` commit. Do not create another key or claim signing is pending.
 
 Historical setup notes below are retained; any earlier statement that the owner has not configured a key or that no release exists is superseded by this current state.
 

@@ -299,3 +299,10 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Change:** strict alarm-list parsing now rejects impossible Gregorian dates (including month-end overflow and non-leap February 29) and accepts valid leap day. This is an offline decoder correction only; the watch command and UI are unchanged.
 
 **Validation:** one parser regression test added; total source count is 63 annotated JUnit tests. `git diff --check` passed. Local Gradle is unavailable. Source commit `7b13f4dd7f7a32e072ca5551c5b0bcae078660bc` passed Actions run `47483802619`: unit tests, APK build, signature/alignment/package/permission checks and artifact upload succeeded. Artifact is debug-signed. No watch command was sent.
+
+## 2026-12-05 — v0.4.3 signed release candidate
+**Starting point:** v0.4.2/code 7 remains the latest published release; source commit `7b13f4dd7f7a32e072ca5551c5b0bcae078660bc` passed run `47483802619`.
+
+**Change:** increase version to v0.4.3/code 8 and prepare release notes for CI-tested read-only daily summary/alarm-list requests. Notes state that physical alarm response/value comparison remains pending, repeat-code semantics are raw, alarm changes are unavailable, and wallpaper transfer is not implemented. No permissions, watch writes or signing identity changes.
+
+**Validation:** the signed release workflow must build/test/lint, verify package/version, certificate, APK signature/alignment/permissions/checksum, and publish only from the exact `main` commit. No production release may be claimed until that run and the Release asset have been checked.
