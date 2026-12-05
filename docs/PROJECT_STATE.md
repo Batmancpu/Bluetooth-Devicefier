@@ -4,17 +4,15 @@
 **Repository:** Batmancpu/brrWatch (previous URL `Bluetooth-Devicefier` redirects)
 **Primary branch:** main  
 **Active application:** T700 Companion
-**Latest verified release:** v0.4.4 (versionCode 9), permanent signed GitHub Release
-**Latest verified release source:** `dbd262e4073a85fcaf59385e8d77784f539d5e3b` (debug run `47486267200`; signed release run `47486267223`; 73 annotated tests)
-**Latest CI-verified source:** `9df859e06733f8bfe0c16c9e2bd9942b40360029` (run `47488030186` SUCCESS; includes the 76-test DND implementation)
-**APK:** 6,568,246 bytes; SHA-256 `56f45495bf6a7d93dee94d557f49fd939fe74090460a64cabcee06ae896b7a2d`
+**Latest verified release:** v0.4.5 (versionCode 10), permanent signed GitHub Release
+**Latest verified release source:** `c11c9a647c59487bf78900e374e5d432836b28bb` (debug run `47488588748`; signed release run `47488588873`; 76 annotated tests)
+**APK:** 6,568,246 bytes; SHA-256 `39e18650bca72987743cc98e5a0dd258736da718ccb8bd143e8f10af914f66e6`
 **Certificate SHA-256:** `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153`
-**Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.4
-**Current feature status:** read-only raise-to-wake schedule query is CI-verified; response comparison on physical V09708 pending.
-**Release validation:** debug and signed workflows passed; certificate, package/version, signature, ZIP alignment, permissions and published checksum verified. Release is public and Obtainium-ready; no physical watch setting response has been verified by this agent.
-**Current candidate:** the APK-derived read-only Do Not Disturb schedule query passed CI run `47487648171`; physical response/value comparison remains pending. No DND write is exposed.
-**CI workflow:** run `47488030186` passed and generated `T700-Companion-v0.4.4-debug-APK`, matching APK badging; artifact labels now come from Gradle's version.
-**Current release candidate:** v0.4.5 / versionCode 10; signed release validation and publication pending.
+**Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.5
+**Current feature status:** v0.4.5 includes a read-only DND schedule query derived from HiWatch Pro; response/value comparison on physical V09708 remains pending.
+**Release validation:** debug and signed workflows passed on the exact release commit; permanent certificate, package/version, APK signature, ZIP alignment, permissions, and published checksum were verified. The direct APK and checksum are available from the public release; release is Obtainium-ready. No DND query was sent by this agent.
+**Latest workflow artifact:** `T700-Companion-v0.4.5-debug-APK`, built by run `47488588748`; the published signed asset is `T700-Companion-v0.4.5.apk`.
+**Latest CI source:** `c11c9a647c59487bf78900e374e5d432836b28bb`; DND query source first passed on `05f8b312ce08ccea257abe38dc04886f1b4b393f` (run `47487648171`).
 
 ## Current authoritative objective — 2026-12-05
 
