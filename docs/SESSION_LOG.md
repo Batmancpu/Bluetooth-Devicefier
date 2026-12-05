@@ -298,4 +298,4 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 
 **Change:** strict alarm-list parsing now rejects impossible Gregorian dates (including month-end overflow and non-leap February 29) and accepts valid leap day. This is an offline decoder correction only; the watch command and UI are unchanged.
 
-**Validation:** one parser regression test added; total source count is 63 annotated JUnit tests. `git diff --check` passes. Local Gradle is unavailable; matching CI is pending. No watch command was sent.
+**Validation:** one parser regression test added; total source count is 63 annotated JUnit tests. `git diff --check` passed. Local Gradle is unavailable. Source commit `7b13f4dd7f7a32e072ca5551c5b0bcae078660bc` passed Actions run `47483802619`: unit tests, APK build, signature/alignment/package/permission checks and artifact upload succeeded. Artifact is debug-signed. No watch command was sent.
