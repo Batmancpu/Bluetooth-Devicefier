@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProtocolSafetyTest {
+    @Test fun onlyVerifiedNormalUartIsAnApprovedWriteEndpoint() {
+        assertTrue(ProtocolSafety.isKnownWriteEndpoint(ProtocolSafety.VENDOR_UART_SERVICE, ProtocolSafety.VENDOR_UART_WRITE))
+        assertFalse(ProtocolSafety.isKnownWriteEndpoint(ProtocolSafety.OTHER_VENDOR_SERVICE, "0000ff22-0000-1000-8000-00805f9b34fb"))
+        assertFalse(ProtocolSafety.isKnownWriteEndpoint("6e400001-b5a3-f393-e0a9-e50e24dcca9e", ProtocolSafety.VENDOR_UART_WRITE))
+    }
+
     @Test fun onlyDiscoveredNotificationPathsCanBeEnabled() {
         assertTrue(ProtocolSafety.canObserve(ProtocolSafety.BATTERY_SERVICE, ProtocolSafety.BATTERY_LEVEL))
         assertTrue(ProtocolSafety.canObserve(ProtocolSafety.VENDOR_UART_SERVICE, ProtocolSafety.VENDOR_UART_NOTIFY))

@@ -1,422 +1,11 @@
-package io.github.batmancpu.watchcompanion
-
-import android.Manifest
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
-import android.content.Intent
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.graphics.Bitmap
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.OutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
-
-data class ActiveExperiment(
-    val label: String, val startedMs: Long, val watchBefore: Int
-)
-data class ExperimentResult(
-    val label: String, val startedMs: Long, val endedMs: Long,
-    val watchEvents: Int
-)
-
-private enum class CompanionDestination(val title: String, val mark: String) {
-    WATCH("Watch", "â—"),
-    WALLPAPER("Wallpaper", "â–£"),
-    DIAGNOSTICS("Diagnostics", "â‰¡")
-}
-
-/** Physical watch test suite; no unverified vendor transmit commands. */
-class CompanionActivity : ComponentActivity() {
-    private lateinit var client: WatchBleClient
-    private var targets by mutableStateOf<List<WatchTarget>>(emptyList())
-    private var watch by mutableStateOf(WatchState())
-    private var includeWatchPayloads by mutableStateOf(false)
-    private var status by mutableStateOf("Ready. No vendor commands have been transmitted.")
-    private val messages = mutableStateListOf<String>()
-    private var deferredAction: (() -> Unit)? = null
-    private var activeExperiment by mutableStateOf<ActiveExperiment?>(null)
-    private val results = mutableStateListOf<ExperimentResult>()
-    private var faceBitmap by mutableStateOf<Bitmap?>(null)
-    private var faceCrop by mutableStateOf(FaceCrop())
-    private var imageLoading by mutableStateOf(false)
-    private var imageGeneration = 0
-    private var faceSource by mutableStateOf<FaceSource?>(null)
-    private val faceWidth get() = (watch.dialWidth ?: FaceLab.PREVIEW_WIDTH).toString()
-    private val faceHeight get() = (watch.dialHeight ?: FaceLab.PREVIEW_HEIGHT).toString()
-    private val appVersion by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown" }
-    private var phoneClock by mutableStateOf("Not checked yet")
-
-    private val permissions = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        val action = deferredAction
-        deferredAction = null
-        if (hasPermissions()) action?.invoke()
-        else note("Grant Nearby Devices permission to communicate with the watch.")
-    }
-    private val enableBluetooth = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        if (bluetoothOn()) withPermissions { client.scan() }
-        else note("Phone Bluetooth remains OFF. Enable it and scan again.")
-    }
-    private val save = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip")
-    ) { uri -> if (uri != null) export(uri) }
-    private val chooseFace = registerForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
-            val generation = ++imageGeneration
-            imageLoading = true
-            Thread {
-                try {
-                    val decoded = FaceLab.decode(contentResolver, uri)
-                    runOnUiThread {
-                        if (generation != imageGeneration || isDestroyed) { decoded.recycle(); return@runOnUiThread }
-                        faceBitmap = decoded
-                        faceSource = FaceSource(decoded.width, decoded.height)
-                        faceCrop = FaceCrop()
-                        imageLoading = false
-                        note("Image selected. Nothing sent to watch.")
-                    }
-                } catch (e: Exception) {
-                    runOnUiThread {
-                        if (generation == imageGeneration && !isDestroyed) {
-                            imageLoading = false
-                            note("Image load failed: " + e.javaClass.simpleName)
-                        }
-                    }
-                }
-            }.start()
-        }
-    }
-    private val saveFace = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("image/png")
-    ) { uri -> if (uri != null) exportFace(uri) }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        client = WatchBleClient(this, { targets = it }, { watch = it }, ::note)
-        watch = client.snapshot()
-        setContent { MaterialTheme { Surface { CompanionScreen() } } }
-    }
-    private fun permissionList(): Array<String> =
-        if (Build.VERSION.SDK_INT >= 31) arrayOf(
-            Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT
-        ) else arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
-    private fun hasPermissions() =
-        permissionList().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-    private fun withPermissions(action: () -> Unit) {
-        if (hasPermissions()) action()
-        else { deferredAction = action; permissions.launch(permissionList()) }
-    }
-    private fun bluetoothOn(): Boolean = try {
-        (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter?.isEnabled == true
-    } catch (_: Exception) { false }
-    private fun startScan() = withPermissions {
-        if (bluetoothOn()) client.scan()
-        else enableBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-    }
-    private fun note(line: String) {
-        status = line
-        messages.add(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()) + " " + line)
-        if (messages.size > 180) messages.removeAt(0)
-    }
-
-    private fun startTest(label: String) {
-        if (activeExperiment != null) { note("Finish the existing test first."); return }
-        activeExperiment = ActiveExperiment(
-            label, System.currentTimeMillis(),
-            client.snapshot().totalEvents
-        )
-        note("Test started: " + label + ". Perform normal action then finish.")
-    }
-    private fun finishTest() {
-        val active = activeExperiment ?: return
-        val w = (client.snapshot().totalEvents - active.watchBefore).coerceAtLeast(0)
-        results.add(ExperimentResult(active.label, active.startedMs, System.currentTimeMillis(), w))
-        activeExperiment = null
-        note("Recorded: " + active.label + " / watch-origin packets " + w)
-    }
-
-    private fun exportFace(uri: Uri) {
-        val source = faceBitmap ?: run { note("Choose an image."); return }
-        val crop = faceCrop
-        val w = faceWidth.toIntOrNull() ?: 0
-        val h = faceHeight.toIntOrNull() ?: 0
-        if (!FaceLab.supportedSize(w, h)) {
-            note("Image dimensions must be 64â€“640 pixels.")
-            return
-        }
-        Thread {
-            try {
-                contentResolver.openOutputStream(uri, "w")?.use {
-                    FaceLab.renderPng(source, it, w, h, crop)
-                } ?: error("Cannot open output")
-                runOnUiThread { note("Offline PNG generated; no watch upload was attempted.") }
-            } catch (e: Exception) {
-                runOnUiThread { note("PNG export failed: " + (e.message ?: e.javaClass.simpleName)) }
-            }
-        }.start()
-    }
-    private fun export(uri: Uri) {
-        val state = client.snapshot()
-        val packets = client.events()
-        val raw = includeWatchPayloads
-        val tests = results.toList()
-        val logs = messages.toList()
-        val image = faceSource
-        val w = faceWidth
-        val h = faceHeight
-        val crop = faceCrop
-        Thread {
-            try {
-                contentResolver.openOutputStream(uri, "w")?.use {
-                    writeExport(it, state, packets, raw, tests, logs, image, w, h, crop)
-                } ?: error("Cannot open output")
-                runOnUiThread { note("Feature test ZIP exported. Review before sharing.") }
-            } catch (e: Exception) {
-                runOnUiThread { note("ZIP export failed: " + (e.message ?: e.javaClass.simpleName)) }
-            }
-        }.start()
-    }
-    private fun copyDiagnostics() {
-        val buffer = java.io.ByteArrayOutputStream()
-        writeExport(buffer, client.snapshot(), client.events(), includeWatchPayloads,
-            results.toList(), messages.toList(), faceSource, faceWidth, faceHeight, faceCrop)
-        val report = JSONObject()
-        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(buffer.toByteArray())).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (entry.name.endsWith(".json")) {
-                    val content = zip.readBytes().toString(Charsets.UTF_8)
-                    report.put(entry.name.removeSuffix(".json"), org.json.JSONTokener(content).nextValue())
-                }
-                zip.closeEntry()
-            }
-        }
-        val clip = ClipData.newPlainText("T700 diagnostics", report.toString(2))
-        if (Build.VERSION.SDK_INT >= 24) {
-            clip.description.extras = android.os.PersistableBundle().apply {
-                putBoolean("android.content.extra.IS_SENSITIVE", true)
-            }
-        }
-        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-        note("Diagnostics copied. Paste into chat; review before sharing.")
-    }
-
-    private fun writeExport(
-        output: OutputStream,
-        state: WatchState,
-        packets: List<WatchEvent>,
-        includeRaw: Boolean,
-        tests: List<ExperimentResult>,
-        log: List<String>,
-        source: FaceSource?,
-        width: String, height: String, crop: FaceCrop
-    ) {
-        val info = JSONObject()
-            .put("app", "T700 Companion " + appVersion)
-            .put("connection", state.connection)
-            .put("battery_percent", state.battery ?: JSONObject.NULL)
-            .put("services", state.serviceCount)
-            .put("device_info", JSONObject(state.info))
-            .put("watch_notification_count", state.totalEvents)
-            .put("watch_notification_channels", JSONObject(state.packetCounts))
-            .put("watch_notifications_enabled", state.listening)
-            .put("automatic_time_sync_enabled", state.autoTimeSyncEnabled)
-            .put("raw_watch_payload_included", includeRaw)
-            .put("time_sync_result", state.timeResult)
-            .put("time_sync_pending", state.timePending)
-            .put("time_sync_command_sent", state.timeCommandSent)
-            .put("bluetooth_address_included", false)
-        val received = JSONArray()
-        packets.forEach { p ->
-            val entry = JSONObject()
-                .put("timestamp_ms", p.timestampMs)
-                .put("channel_uuid", p.channel)
-                .put("byte_count", p.bytes.size)
-            if (includeRaw) entry.put("watch_payload_hex", ProtocolSafety.toHex(p.bytes))
-            received.put(entry)
-        }
-        val experiments = JSONArray()
-        tests.forEach {
-            experiments.put(JSONObject()
-                .put("name", it.label)
-                .put("started_ms", it.startedMs)
-                .put("ended_ms", it.endedMs)
-                .put("watch_packets", it.watchEvents)
-                .put("phone_notifications_collected", false)
-                .put("interpretation", "Temporal correlation only; no decoded command proof"))
-        }
-        val face = JSONObject()
-            .put("input_width", source?.width ?: JSONObject.NULL)
-            .put("input_height", source?.height ?: JSONObject.NULL)
-            .put("preview_width", width)
-            .put("preview_height", height)
-            .put("crop_zoom", crop.zoom.toDouble())
-            .put("crop_x", crop.x.toDouble())
-            .put("crop_y", crop.y.toDouble())
-            .put("resolution_verified", state.dialWidth != null && state.dialHeight != null)
-            .put("display_query_result", state.dialResult)
-            .put("display_profile", state.dialInfo?.let {
-                JSONObject()
-                    .put("screen_type", it.screenType)
-                    .put("grade", it.grade)
-                    .put("width", it.width)
-                    .put("height", it.height)
-                    .put("watch_model", it.watchModel)
-                    .put("main_model", it.mainModel)
-                    .put("config", it.config)
-                    .put("algorithm", it.algorithm)
-            } ?: JSONObject.NULL)
-            .put("watch_face_upload_attempted", false)
-            .put("watch_face_protocol_verified", false)
-        ZipOutputStream(output).use { zip ->
-            fun put(name: String, data: String) {
-                zip.putNextEntry(ZipEntry(name))
-                zip.write(data.toByteArray(Charsets.UTF_8))
-                zip.closeEntry()
-            }
-            put("README.txt", """
-                T700 Companion feature-test report.
-                Only selected-watch Bluetooth notifications are recorded; raw payloads OFF
-                by default. Raw watch payloads may contain sensitive information.
-                No Android Notification Listener or sensitive phone permissions are included.
-                No SMS/call/message content or metadata is accessed.
-                Temporal packet correlation does not prove proprietary command semantics.
-                Only an explicit time sync, separately opted-in one-shot automatic time sync, and read-only display query can send typed vendor commands. No watch-face upload, OTA, firmware or reset.
-            """.trimIndent())
-            put("companion-state.json", info.toString(2))
-            put("watch-notification-events.json", received.toString(2))
-            put("guided-tests.json", experiments.toString(2))
-            put("watch-face-preview.json", face.toString(2))
-            put("session-log.json", JSONArray(log).toString(2))
-        }
-    }
-    override fun onDestroy() {
-        imageGeneration++
-        if (::client.isInitialized) client.close()
-        super.onDestroy()
-    }
-
-    @Composable private fun CompanionScreen() {
-        var destination by rememberSaveable { mutableStateOf(CompanionDestination.WATCH) }
-        Scaffold(
-            bottomBar = {
-                NavigationBar {
-                    CompanionDestination.values().forEach { item ->
-                        NavigationBarItem(
-                            selected = destination == item,
-                            onClick = { destination = item },
-                            icon = { Text(item.mark, style = MaterialTheme.typography.titleMedium) },
-                            label = { Text(item.title) },
-                            alwaysShowLabel = true
-                        )
-                    }
-                }
-            }
-        ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("T700 Companion", style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold)
-                        Text("${watch.connection} Â· v$appVersion", style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = { copyDiagnostics() }) { Text("Copy report") }
-                }
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    when (destination) {
-                        CompanionDestination.WATCH -> WatchTab()
-                        CompanionDestination.WALLPAPER -> WallpaperTab()
-                        CompanionDestination.DIAGNOSTICS -> DiagnosticsTab()
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
-            }
-        }
-    }
-
-    @Composable private fun WatchTab() {
-        val connected = watch.connection == "Connected"
-        Text("Only the observed T700 watch is selectable. Earbuds are ignored; no guessed commands or sensitive phone permissions are used.")
-        Section("Connect") {
-            Text(if (bluetoothOn()) "Phone Bluetooth: ON" else "Phone Bluetooth: OFF")
-            Button(onClick = { startScan() }) { Text("Scan for T700 Pro Max") }
-            if (targets.isEmpty()) Text("No T700 results yet.")
-            targets.forEach { target ->
-                HorizontalDivider()
-                Text(target.name + " Â· " + target.rssi + " dBm")
-                OutlinedButton(onClick = { withPermissions { client.connect(target) } }) {
-                    Text("Connect to this watch")
-                }
-            }
-            Text("State: " + watch.connection, fontWeight = FontWeight.SemiBold)
-            OutlinedButton(onClick = { client.disconnect() }) { Text("Disconnect") }
-        }
-        Section("Battery, firmware and clock") {
-            Text("Battery: " + (watch.battery?.let { it.toString() + "%" } ?: "Not read"),
-                style = MaterialTheme.typography.titleLarge)
-            Text("Discovered services: " + watch.serviceCount)
-            watch.info.forEach { (label, value) -> Text(label + ": " + value) }
-            Button(enabled = connected, onClick = { withPermissions { client.refresh() } }) {
-                Text("Refresh device readings")
-            }
-            OutlinedButton(onClick = {
-                phoneClock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
-            }) { Text("Read phone clock") }
-            Text("Phone time: " + phoneClock)
-            Text("Manual sync is a one-shot action with no retry. Automatic sync is optional and off by default.")
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Set time automatically after identity check", fontWeight = FontWeight.SemiBold)
-                    Text("Off by default. Enabling syncs now if connected, then once on later connections. No retry; disable any time.",
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(checked = watch.autoTimeSyncEnabled,
-                    onCheckedChange = { client.setAutoTimeSyncEnabled(it) })
-            }
-            Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.timeCommandSent &&
-                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
-                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
-                onClick = { withPermissions { client.testSetWatchTime() } }) {
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí÷m=N‹Z–‹­¦ëeŠw¬ÕÁ…­…”¥¼¹¥Ñ¡Õˆ¹‰…Ñµ…¹ÁÔ¹İ…Ñ¡½µÁ…¹¥½¸()¥µÁ½ÉĞ…¹‘É½¥¹5…¹¥™•ÍĞ)¥µÁ½ÉĞ…¹‘É½¥¹‰±Õ•Ñ½½Ñ ¹	±Õ•Ñ½½Ñ¡‘…ÁÑ•È)¥µÁ½ÉĞ…¹‘É½¥¹‰±Õ•Ñ½½Ñ ¹	±Õ•Ñ½½Ñ¡5…¹…•È)¥µÁ½ÉĞ…¹‘É½¥¹½¹Ñ•¹Ğ¹%¹Ñ•¹Ğ)¥µÁ½ÉĞ…¹‘É½¥¹½¹Ñ•¹Ğ¹±¥Á…Ñ„)¥µÁ½ÉĞ…¹‘É½¥¹½¹Ñ•¹Ğ¹±¥Á‰½…É‘5…¹…•È)¥µÁ½ÉĞ…¹‘É½¥¹É…Á¡¥Ì¹	¥Ñµ…À)¥µÁ½ÉĞ…¹‘É½¥¹½¹Ñ•¹Ğ¹Á´¹A…­…•5…¹…•È)¥µÁ½ÉĞ…¹‘É½¥¹¹•Ğ¹UÉ¤)¥µÁ½ÉĞ…¹‘É½¥¹½Ì¹	Õ¥±)¥µÁ½ÉĞ…¹‘É½¥¹½Ì¹	Õ¹‘±”)¥µÁ½ÉĞ…¹‘É½¥‘à¹…Ñ¥Ù¥Ñä¹½µÁ½¹•¹ÑÑ¥Ù¥Ñä)¥µÁ½ÉĞ…¹‘É½¥‘à¹…Ñ¥Ù¥Ñä¹½µÁ½Í”¹Í•Ñ½¹Ñ•¹Ğ)¥µÁ½ÉĞ…¹‘É½¥‘à¹…Ñ¥Ù¥Ñä¹É•ÍÕ±Ğ¹½¹ÑÉ…Ğ¹Ñ¥Ù¥ÑåI•ÍÕ±Ñ½¹ÑÉ…ÑÌ)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹™½Õ¹‘…Ñ¥½¸¹±…å½ÕĞ¸¨)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹™½Õ¹‘…Ñ¥½¸¹É•µ•µ‰•ÉMÉ½±±MÑ…Ñ”)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹™½Õ¹‘…Ñ¥½¸¹Ù•ÉÑ¥…±MÉ½±°)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹µ…Ñ•É¥…°Ì¸¨)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹ÉÕ¹Ñ¥µ”¸¨)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹ÉÕ¹Ñ¥µ”¹Í…Ù•…‰±”¹É•µ•µ‰•ÉM…Ù•…‰±”)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹Õ¤¹5½‘¥™¥•È)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹Õ¤¹Ñ•áĞ¹™½¹Ğ¹½¹Ñ]•¥¡Ğ)¥µÁ½ÉĞ…¹‘É½¥‘à¹½µÁ½Í”¹Õ¤¹Õ¹¥Ğ¹‘À)¥µÁ½ÉĞ½Éœ¹©Í½¸¹)M=9ÉÉ…ä)¥µÁ½ÉĞ½Éœ¹©Í½¸¹)M=9=‰©•Ğ)¥µÁ½ÉĞ©…Ù„¹¥¼¹=ÕÑÁÕÑMÑÉ•…´)¥µÁ½ÉĞ©…Ù„¹Ñ•áĞ¹M¥µÁ±•…Ñ•½Éµ…Ğ)¥µÁ½ÉĞ©…Ù„¹ÕÑ¥°¹…Ñ”)¥µÁ½ÉĞ©…Ù„¹ÕÑ¥°¹1½…±”)¥µÁ½ÉĞ©…Ù„¹ÕÑ¥°¹é¥À¹i¥Á¹ÑÉä)¥µÁ½ÉĞ©…Ù„¹ÕÑ¥°¹é¥À¹i¥Á=ÕÑÁÕÑMÑÉ•…´()‘…Ñ„±…ÍÌÑ¥Ù•áÁ•É¥µ•¹Ğ (€€€Ù…°±…‰•°èMÑÉ¥¹œ°Ù…°ÍÑ…ÉÑ•‘5Ìè1½¹œ°Ù…°İ…Ñ¡	•™½É”è%¹Ğ(¤)‘…Ñ„±…ÍÌáÁ•É¥µ•¹ÑI•ÍÕ±Ğ (€€€Ù…°±…‰•°èMÑÉ¥¹œ°Ù…°ÍÑ…ÉÑ•‘5Ìè1½¹œ°Ù…°•¹‘•‘5Ìè1½¹œ°(€€€Ù…°İ…Ñ¡Ù•¹ÑÌè%¹Ğ(¤()ÁÉ¥Ù…Ñ”•¹Õ´±…ÍÌ½µÁ…¹¥½¹•ÍÑ¥¹…Ñ¥½¸¡Ù…°Ñ¥Ñ±”èMÑÉ¥¹œ°Ù…°µ…É¬èMÑÉ¥¹œ¤ì(€€€]Q  ‰]…Ñ ˆ°€‹Š^<ˆ¤°(€€€]11AAH ‰]…±±Á…Á•Èˆ°€‹ŠZŒˆ¤°(€€€%9=MQ%L ‰¥…¹½ÍÑ¥Ìˆ°€‹Š&„ˆ¤)ô((¼¨¨A¡åÍ¥…°İ…Ñ Ñ•ÍĞÍÕ¥Ñ”ì¹¼Õ¹Ù•É¥™¥•Ù•¹‘½ÈÑÉ…¹Íµ¥Ğ½µµ…¹‘Ì¸€¨¼)±…ÍÌ½µÁ…¹¥½¹Ñ¥Ù¥Ñä€è½µÁ½¹•¹ÑÑ¥Ù¥Ñä ¤ì(€€€ÁÉ¥Ù…Ñ”±…Ñ•¥¹¥ĞÙ…È±¥•¹Ğè]…Ñ¡	±•±¥•¹Ğ(€€€ÁÉ¥Ù…Ñ”Ù…ÈÑ…É•ÑÌ‰äµÕÑ…‰±•MÑ…Ñ•=˜ñ1¥ÍĞñ]…Ñ¡Q…É•Ğøø¡•µÁÑå1¥ÍĞ ¤¤(€€€ÁÉ¥Ù…Ñ”Ù…Èİ…Ñ ‰äµÕÑ…‰±•MÑ…Ñ•=˜¡]…Ñ¡MÑ…Ñ” ¤¤(€€€ÁÉ¥Ù…Ñ”Ù…È¥¹±Õ‘•]…Ñ¡A…å±½…‘Ì‰äµÕÑ…‰±•MÑ…Ñ•=˜¡™…±Í”¤(€€€ÁÉ¥Ù…Ñ”Ù…ÈÍÑ…ÑÕÌ‰äµÕÑ…‰±•MÑ…Ñ•=˜ ‰I•…‘ä¸]…Ñ ½Á•É…Ñ¥½¹ÌÉ•ÅÕ¥É”Ù•É¥™¥•°‘•±¥‰•É…Ñ”…Ñ¥½¹Ì¸ˆ¤(€€€ÁÉ¥Ù…Ñ”Ù…°µ•ÍÍ…•Ì€ôµÕÑ…‰±•MÑ…Ñ•1¥ÍÑ=˜ñMÑÉ¥¹œø ¤(€€€ÁÉ¥Ù…Ñ”Ù…È‘•™•ÉÉ•‘Ñ¥½¸è€  ¤€´øU¹¥Ğ¤ü€ô¹Õ±°(€€€ÁÉ¥Ù…Ñ”Ù…È…Ñ¥Ù•áÁ•É¥µ•¹Ğ‰äµÕÑ…‰±•MÑ…Ñ•=˜ñÑ¥Ù•áÁ•É¥µ•¹Ğüø¡¹Õ±°¤(€€€ÁÉ¥Ù…Ñ”Ù…°É•ÍÕ±ÑÌ€ôµÕÑ…‰±•MÑ…Ñ•1¥ÍÑ=˜ñáÁ•É¥µ•¹ÑI•ÍÕ±Ğø ¤(€€€ÁÉ¥Ù…Ñ”Ù…È™…•	¥Ñµ…À‰äµÕÑ…‰±•MÑ…Ñ•=˜ñ	¥Ñµ…Àüø¡¹Õ±°¤(€€€ÁÉ¥Ù…Ñ”Ù…È™…•É½À‰äµÕÑ…‰±•MÑ…Ñ•=˜¡…•É½À ¤¤(€€€ÁÉ¥Ù…Ñ”Ù…È¥µ…•1½…‘¥¹œ‰äµÕÑ…‰±•MÑ…Ñ•=˜¡™…±Í”¤(€€€ÁÉ¥Ù…Ñ”Ù…È¥µ…••¹•É…Ñ¥½¸€ô€À(€€€ÁÉ¥Ù…Ñ”Ù…È™…•M½ÕÉ”‰äµÕÑ…‰±•MÑ…Ñ•=˜ñ…•M½ÕÉ”üø¡¹Õ±°¤(€€€ÁÉ¥Ù…Ñ”Ù…°™…•]¥‘Ñ •Ğ ¤€ô€¡İ…Ñ ¹‘¥…±]¥‘Ñ €üè…•1…ˆ¹AIY%]}]%Q ¤¹Ñ½MÑÉ¥¹œ ¤(€€€ÁÉ¥Ù…Ñ”Ù…°™…•!•¥¡Ğ•Ğ ¤€ô€¡İ…Ñ ¹‘¥…±!•¥¡Ğ€üè…•1…ˆ¹AIY%]}!%!P¤¹Ñ½MÑÉ¥¹œ ¤(€€€ÁÉ¥Ù…Ñ”Ù…°…ÁÁY•ÉÍ¥½¸‰ä±…éäìÁ…­…•5…¹…•È¹•ÑA…­…•%¹™¼¡Á…­…•9…µ”°€À¤¹Ù•ÉÍ¥½¹9…µ”€üè€‰Õ¹­¹½İ¸ˆô(€€€ÁÉ¥Ù…Ñ”Ù…ÈÁ¡½¹•±½¬‰äµÕÑ…‰±•MÑ…Ñ•=˜ ‰9½Ğ¡•­•å•Ğˆ¤((€€€ÁÉ¥Ù…Ñ”Ù…°Á•Éµ¥ÍÍ¥½¹Ì€ôÉ•¥ÍÑ•É½ÉÑ¥Ù¥ÑåI•ÍÕ±Ğ (€€€€€€€Ñ¥Ù¥ÑåI•ÍÕ±Ñ½¹ÑÉ…ÑÌ¹I•ÅÕ•ÍÑ5Õ±Ñ¥Á±•A•Éµ¥ÍÍ¥½¹Ì ¤(€€€€¤ì(€€€€€€€Ù…°…Ñ¥½¸€ô‘•™•ÉÉ•‘Ñ¥½¸(€€€€€€€‘•™•ÉÉ•‘Ñ¥½¸€ô¹Õ±°(€€€€€€€¥˜€¡¡…ÍA•Éµ¥ÍÍ¥½¹Ì ¤¤…Ñ¥½¸ü¹¥¹Ù½­” ¤(€€€€€€€•±Í”¹½Ñ” ‰É…¹Ğ9•…É‰ä•Ù¥•ÌÁ•Éµ¥ÍÍ¥½¸Ñ¼½µµÕ¹¥…Ñ”İ¥Ñ Ñ¡”İ…Ñ ¸ˆ¤(€€€ô(€€€ÁÉ¥Ù…Ñ”Ù…°•¹…‰±•	±Õ•Ñ½½Ñ €ôÉ•¥ÍÑ•É½ÉÑ¥Ù¥ÑåI•ÍÕ±Ğ (€€€€€€€Ñ¥Ù¥ÑåI•ÍÕ±Ñ½¹ÑÉ…ÑÌ¹MÑ…ÉÑÑ¥Ù¥Ñå½ÉI•ÍÕ±Ğ ¤(€€€€¤ì(€€€€€€€¥˜€¡‰±Õ•Ñ½½Ñ¡=¸ ¤¤İ¥Ñ¡A•Éµ¥ÍÍ¥½¹Ìì±¥•¹Ğ¹Í…¸ ¤ô(€€€€€€€•±Í”¹½Ñ” ‰A¡½¹”	±Õ•Ñ½½Ñ É•µ…¥¹Ì=¸¹…‰±”¥Ğ…¹Í…¸……¥¸¸ˆ¤(€€€ô(€€€ÁÉ¥Ù…Ñ”Ù…°Í…Ù”€ôÉ•¥ÍÑ•É½ÉÑ¥Ù¥ÑåI•ÍÕ±Ğ (€€€€€€€Ñ¥Ù¥ÑåI•ÍÕ±Ñ½¹ÑÉ…ÑÌ¹É•…Ñ•½Õµ•¹Ğ ‰…ÁÁ±¥…Ñ¥½¸½é¥Àˆ¤(€€€€¤ìÕÉ¤€´ø¥˜€¡ÕÉ¤€„ô¹Õ±°¤•áÁ½ÉĞ¡ÕÉ¤¤ô(€€€ÁÉ¥Ù…Ñ”Ù…°¡½½Í•…”€ôÉ•¥ÍÑ•É½ÉÑ¥Ù¥ÑåI•ÍÕ±Ğ (€€€€€€€Ñ¥Ù¥ÑåI•ÍÕ±Ñ½¹ÑÉ…ÑÌ¹•Ñ½¹Ñ•¹Ğ ¤(€€€€¤ìÕÉ¤€´ø(€€€€€€€¥˜€¡ÕÉ¤€„ô¹Õ±°¤ì(€€€€€€€€€€€Ù…°•¹•É…Ñ¥½¸€ô€¬­¥µ…••¹•É…Ñ¥½¸(€€€€€€€€€€€¥µ…•1½…‘¥¹œ€ôÑÉÕ”(€€€€€€€€€€€Q¡É•…ì(€€€€€€€€€€€€€€€ÑÉäì(€€€€€€€€€€€€€€€€€€€Ù…°‘•½‘•€ô…•1…ˆ¹‘•½‘”¡½¹Ñ•¹ÑI•Í½±Ù•È°ÕÉ¤¤(€€€€€€€€€€€€€€€€€€€ÉÕ¹=¹U¥Q¡É•…ì(€€€€€€€€€€€€€€€€€€€€€€€¥˜€¡•¹•É…Ñ¥½¸€„ô¥µ…••¹•É…Ñ¥½¸ñğ¥Í•ÍÑÉ½å•¤ì‘•½‘•¹É•å±” ¤ìÉ•ÑÕÉ¹ÉÕ¹=¹U¥Q¡É•…ô(€€€€€€€€€€€€€€€€€€€€€€€™…•	¥Ñµ…À€ô‘•½‘•(€€€€€€€€€€€€€€€€€€€€€€€™…•M½ÕÉ”€ô…•M½ÕÉ”¡‘•½‘•¹İ¥‘Ñ °‘•½‘•¹¡•¥¡Ğ¤(€€€€€€€€€€€€€€€€€€€€€€€™…•É½À€ô…•É½À ¤(€€€€€€€€€€€€€€€€€€€€€€€¥µ…•1½…‘¥¹œ€ô™…±Í”(€€€€€€€€€€€€€€€€€€€€€€€¹½Ñ” ‰%µ…”Í•±•Ñ•¸9½Ñ¡¥¹œÍ•¹ĞÑ¼İ…Ñ ¸ˆ¤(€€€€€€€€€€€€€€€€€€€ô(€€€€€€€€€€€€€€€ô…Ñ €¡”èá•ÁÑ¥½¸¤ì(€€€€€€€€€€€€€€€€€€€ÉÕ¹=¹U¥Q¡É•…ì(€€€€€€€€€€€€€€€€€€€€€€€¥˜€¡•¹•É…Ñ¥½¸€ôô¥µ…••¹•É…Ñ¥½¸€˜˜€…¥Í•ÍÑÉ½å•¤ì(€€€€€€€€€€€€€€€€€€€€€€€€€€€¥µ…•1½…‘¥¹œ€ô™…±Í”(€€€€€€€€€€€€€€€€€€€€€€€€€€€¹½Ñ” ‰%µ…”±½…™…¥±•è€ˆ€¬”¹©…Ù…±…ÍÌ¹Í¥µÁ±•9…µ”¤(€€€€€€€€€€€€€€€€€€€€€€€ô(€€€€€€€€€€€€€€€€€€€ô(€€€€€€€€€€€€€€€ô(€€€€€€€€€€€ô¹ÍÑ…ÉĞ ¤(€€€€€€€ô(€€€ô(€€€ÁÉ¥Ù…Ñ”Ù…°Í…Ù•…”€ôÉ•¥ÍÑ•É½ÉÑ¥Ù¥ÑåI•ÍÕ±Ğ (€€€€€€€Ñ¥Ù¥ÑåI•ÍÕ±Ñ½¹ÑÉ…ÑÌ¹É•…Ñ•½Õµ•¹Ğ ‰¥µ…”½Á¹œˆ¤(€€€€¤ìÕÉ¤€´ø¥˜€¡ÕÉ¤€„ô¹Õ±°¤•áÁ½ÉÑ…”¡ÕÉ¤¤ô((€€€½Ù•ÉÉ¥‘”™Õ¸½¹É•…Ñ”¡Í…Ù•‘%¹ÍÑ…¹•MÑ…Ñ”è	Õ¹‘±”ü¤ì(€€€€€€€ÍÕÁ•È¹½¹É•…Ñ”¡Í…Ù•‘%¹ÍÑ…¹•MÑ…Ñ”¤(€€€€€€€±¥•¹Ğ€ô]…Ñ¡	±•±¥•¹Ğ¡Ñ¡¥Ì°ìÑ…É•ÑÌ€ô¥Ğô°ìİ…Ñ €ô¥Ğô°€èé¹½Ñ”¤(€€€€€€€İ…Ñ €ô±¥•¹Ğ¹Í¹…ÁÍ¡½Ğ ¤(€€€€€€€Í•Ñ½¹Ñ•¹Ğì5…Ñ•É¥…±Q¡•µ”ìMÕÉ™…”ì½µÁ…¹¥½¹MÉ••¸ ¤ôôô(€€€ô(€€€ÁÉ¥Ù…Ñ”™Õ¸Á•Éµ¥ÍÍ¥½¹1¥ÍĞ ¤èÉÉ…äñMÑÉ¥¹œø€ô(€€€€€€€¥˜€¡	Õ¥±¹YIM%=8¹M-}%9P€øô€ÌÄ¤…ÉÉ…å=˜ (€€€€€€€€€€€5…¹¥™•ÍĞ¹Á•Éµ¥ÍÍ¥½¸¹	1UQ==Q!}M8°5…¹¥™•ÍĞ¹Á•Éµ¥ÍÍ¥½¸¹	1UQ==Q!}=99P(€€€€€€€€¤•±Í”…ÉÉ…å=˜¡5…¹¥™•ÍĞ¹Á•Éµ¥ÍÍ¥½¸¹MM}=IM}1=Q%=8°5…¹¥™•ÍĞ¹Á•Éµ¥ÍÍ¥½¸¹MM}%9}1=Q%=8¤(€€€ÁÉ¥Ù…Ñ”™Õ¸¡…ÍA•Éµ¥ÍÍ¥½¹Ì ¤€ô(€€€€€€€Á•Éµ¥ÍÍ¥½¹1¥ÍĞ ¤¹…±°ì¡•­M•±™A•Éµ¥ÍÍ¥½¸¡¥Ğ¤€ôôA…­…•5…¹…•È¹AI5%MM%=9}I9Qô(€€€ÁÉ¥Ù…Ñ”™Õ¸İ¥Ñ¡A•Éµ¥ÍÍ¥½¹Ì¡…Ñ¥½¸è€ ¤€´øU¹¥Ğ¤ì(€€€€€€€¥˜€¡¡…ÍA•Éµ¥ÍÍ¥½¹Ì ¤¤…Ñ¥½¸ ¤(€€€€€€€•±Í”ì‘•™•ÉÉ•‘Ñ¥½¸€ô…Ñ¥½¸ìÁ•Éµ¥ÍÍ¥½¹Ì¹±…Õ¹ ¡Á•Éµ¥ÍÍ¥½¹1¥ÍĞ ¤¤ô(€€€ô(€€€ÁÉ¥Ù…Ñ”™Õ¸‰±Õ•Ñ½½Ñ¡=¸ ¤è	½½±•…¸€ôÑÉäì(€€€€€€€€¡•ÑMåÍÑ•µM•ÉÙ¥”¡	1UQ==Q!}MIY%¤…Ì	±Õ•Ñ½½Ñ¡5…¹…•È¤¹…‘…ÁÑ•Èü¹¥Í¹…‰±•€ôôÑÉÕ”(€€€ô…Ñ €¡|èá•ÁÑ¥½¸¤ì™…±Í”ô(€€€ÁÉ¥Ù…Ñ”™Õ¸ÍÑ…ÉÑM…¸ ¤€ôİ¥Ñ¡A•Éµ¥ÍÍ¥½¹Ìì(€€€€€€€¥˜€¡‰±Õ•Ñ½½Ñ¡=¸ ¤¤±¥•¹Ğ¹Í…¸ ¤(€€€€€€€•±Í”•¹…‰±•	±Õ•Ñ½½Ñ ¹±…Õ¹ ¡%¹Ñ•¹Ğ¡	±Õ•Ñ½½Ñ¡‘…ÁÑ•È¹Q%=9}IEUMQ}9	1¤¤(€€€ô(€€€ÁÉ¥Ù…Ñ”™Õ¸¹½Ñ”¡±¥¹”èMÑÉ¥¹œ¤ì(€€€€€€€ÍÑ…ÑÕÌ€ô±¥¹”(€€€€€€€µ•ÍÍ…•Ì¹…‘¡M¥µÁ±•…Ñ•½Éµ…Ğ ‰! éµ´éÍÌˆ°1½…±”¹UL¤¹™½Éµ…Ğ¡…Ñ” ¤¤€¬€ˆ€ˆ€¬±¥¹”¤(€€€€€€€¥˜€¡µ•ÍÍ…•Ì¹Í¥é”€ø€ÄàÀ¤µ•ÍÍ…•Ì¹É•µ½Ù•Ğ À¤(€€€ô((€€€ÁÉ¥Ù…Ñ”™Õ¸ÍÑ…ÉÑQ•ÍĞ¡±…‰•°èMÑÉ¥¹œ¤ì(€€€€€€€¥˜€¡…Ñ¥Ù•áÁ•É¥µ•¹Ğ€„ô¹Õ±°¤ì¹½Ñ” ‰¥¹¥Í Ñ¡”•á¥ÍÑ¥¹œÑ•ÍĞ™¥ÉÍĞ¸ˆ¤ìÉ•ÑÕÉ¸ô(€€€€€€€…Ñ¥Ù•áÁ•É¥µ•¹Ğ€ôÑ¥Ù•áÁ•É¥µ•¹Ğ (€€€€€€€€€€€±…‰•°°MåÍÑ•´¹ÕÉÉ•¹ÑQ¥µ•5¥±±¥Ì ¤°(€€€€€€€€€€€±¥•¹Ğ¹Í¹…ÁÍ¡½Ğ ¤¹Ñ½Ñ…±Ù•¹ÑÌ(€€€€€€€€¤(€€€€€€€¹½Ñ” ‰Q•ÍĞÍÑ…ÉÑ•è€ˆ€¬±…‰•°€¬€ˆ¸A•É™½É´¹½Éµ…°…Ñ¥½¸Ñ¡•¸™¥¹¥Í ¸ˆ¤(€€€ô(€€€ÁÉ¥Ù…Ñ”™Õ¸™¥¹¥Í¡Q•ÍĞ ¤ì(€€€€€€€Ù…°…Ñ¥Ù”€ô…Ñ¥Ù•áÁ•É¥µ•¹Ğ€üèÉ•ÑÕÉ¸(€€€€€€€Ù…°Ü€ô€¡±¥•¹Ğ¹Í¹…ÁÍ¡½Ğ ¤¹Ñ½Ñ…±Ù•¹ÑÌ€´…Ñ¥Ù”¹İ…Ñ¡	•™½É”¤¹½•É•Ñ1•…ÍĞ À¤(€€€€€€€É•ÍÕ±ÑÌ¹…‘¡áÁ•É¥µ•¹ÑI•ÍÕ±Ğ¡…Ñ¥Ù”¹±…‰•°°…Ñ¥Ù”¹ÍÑ…ÉÑ•‘5Ì°MåÍÑ•´¹ÕÉÉ•¹ÑQ¥µ•5¥±±¥Ì ¤°Ü¤¤(€€€€€€€…Ñ¥Ù•áÁ•É¥µ•¹Ğ€ô¹Õ±°(€€€€€€€¹½Ñ” ‰I•½É‘•è€ˆ€¬…Ñ¥Ù”¹±…‰•°€¬€ˆ€¼İ…Ñ µ½É¥¥¸Á…­•ÑÌ€ˆ€¬Ü¤(€€€ô((€€€ÁÉ¥Ù…Ñ”™Õ¸•áÁ½ÉÑ…”¡ÕÉ¤èUÉ¤¤ì(€€€€€€€Ù…°Í½ÕÉ”€ô™…•	¥Ñµ…À€üèÉÕ¸ì¹½Ñ” ‰¡½½Í”…¸¥µ…”¸ˆ¤ìÉ•ÑÕÉ¸ô(€€€€€€€Ù…°É½À€ô™…•É½À(€€€€€€€Ù…°Ü€ô™…•]¥‘Ñ ¹Ñ½%¹Ñ=É9Õ±° ¤€üè€À(€€€€€€€Ù…° €ô™…•!•¥¡Ğ¹Ñ½%¹Ñ=É9Õ±° ¤€üè€À(€€€€€€€¥˜€ ……•1…ˆ¹ÍÕÁÁ½ÉÑ•‘M¥é”¡Ü° ¤§´öÚ$z{-®éÜj×s { client.testSetWatchTime() } }) {
                 Text("Set watch time")
             }
             Text(watch.timeResult)
         }
         Section("Watch-origin Bluetooth events") {
             Text("Only the known battery and T700 notification channels are observed. No unrelated Bluetooth devices are read.")
-            Text("To check the read-only activity decoder, enable observation and open the watch's fitness screen. The matching summary, if sent, appears below.")
+            Text("Enable observation to receive watch events. You can also request the daily summary once; the watch may send it when you open its fitness screen.")
             Button(enabled = connected && !watch.listening,
                 onClick = { withPermissions { client.observeWatchEvents() } }) {
                 Text("Enable temporary watch notifications")
@@ -425,6 +14,15 @@ class CompanionActivity : ComponentActivity() {
             Text("Events received: " + watch.totalEvents)
             watch.packetCounts.forEach { (uuid, count) -> Text(uuid + " : " + count) }
             Text("Disconnect to stop. Clock updates are manual or separately opted in; display information is read-only.")
+            Button(enabled = connected && watch.listening && watch.uartListening &&
+                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
+                !watch.activityReadPending && !watch.activityReadAttempted,
+                onClick = { client.requestDailyActivitySummary() }) {
+                Text("Read daily activity once")
+            }
+            Text(watch.activityReadResult)
+            Text("This is one read-only request per connection. No retry; reconnect before another request.")
         }
         watch.dailySummary?.let { summary ->
             Section("Watch activity summary Â· candidate") {

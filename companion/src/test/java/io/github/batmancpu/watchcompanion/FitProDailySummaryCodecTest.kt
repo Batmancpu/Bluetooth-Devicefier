@@ -5,6 +5,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FitProDailySummaryCodecTest {
+    @Test fun buildsExactApkDerivedReadOnlyRequest() {
+        assertEquals("CD000615010D000101", ProtocolSafety.toHex(FitProDailySummaryCodec.request()))
+    }
+
     @Test fun parsesSyntheticDailySummaryFrame() {
         assertEquals(
             FitProDailySummaryCodec.Summary(12_345, 678_901, 321),

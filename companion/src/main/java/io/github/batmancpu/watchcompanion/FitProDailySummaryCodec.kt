@@ -1,10 +1,6 @@
 package io.github.batmancpu.watchcompanion
 
-/**
- * Strict decoder for the read-only FitPro daily summary notification.
- * It has no request encoder and is only called while the user has enabled
- * temporary watch-event observation.
- */
+/** Strict decoder and exact APK-derived request for the read-only FitPro daily summary. */
 internal object FitProDailySummaryCodec {
     data class Summary(
         val steps: Int,
@@ -15,6 +11,11 @@ internal object FitProDailySummaryCodec {
     private const val FRAME_SIZE = 20
     private const val PAYLOAD_SIZE = 12
     private const val METRICS_OFFSET = 10
+
+    /** Exact request from SendData.getSportKeyDayGet(true); caller must enforce the user-action gate. */
+    fun request(): ByteArray = byteArrayOf(
+        0xcd.toByte(), 0, 6, 0x15, 1, 0x0d, 0, 1, 1
+    )
 
     fun parse(frame: ByteArray): Summary? {
         if (frame.size != FRAME_SIZE || unsigned(frame[0]) != 0xcd) return null

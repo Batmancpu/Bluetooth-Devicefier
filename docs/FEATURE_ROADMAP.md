@@ -77,5 +77,5 @@ The offline frame encoder now applies the config-dependent 120/200-byte limit in
 ### 2026-12-04 — crop test target correction
 The previous 240×285 assertions were an obsolete estimate. The test suite now matches the verified 240×286 watch report and checks the exact default crop. CI is pending; preview/export remain offline, and face transfer remains blocked.
 
-## Current continuation checkpoint — 2026-12-04
-Main is at `6fac42b1d7e415a4d98f44c6ca4baf154a64a2ea`; Actions run `47390241772` passed 43 annotated JUnit tests, APK assembly, APK verification and artifact upload. The implementation adds strict, receive-only decoding of the T700's observed daily activity summary and transient display in the Watch screen. It adds no BLE request/write, health-history storage, new permission, or telemetry. Physical value comparison remains pending. Next inspect the exact original APK request builder for daily-summary reads; do not send a request until its command/response path is fully traced and documented.
+## Current continuation checkpoint — 2026-12-05
+Last verified source `6fac42b1d7e415a4d98f44c6ca4baf154a64a2ea` passed Actions run `47390241772`. This batch independently implements the APK-derived read-only daily-summary request as one explicit tap, gated to the exact watch identity, active observation and an idle connection. It allows one attempt per connection with a five-second bounded response wait and no retry. Current batch CI is pending; the agent has not sent a BLE request. Physical decoded-value comparison is still required.
