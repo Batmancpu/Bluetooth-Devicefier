@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class FitProWakeSettingRequestPolicyTest {
+class FitProScheduleSettingRequestPolicyTest {
     private fun allowed(
         connected: Boolean = true,
         exactIdentity: Boolean = true,
@@ -12,7 +12,7 @@ class FitProWakeSettingRequestPolicyTest {
         uart: Boolean = true,
         alreadySent: Boolean = false,
         idle: Boolean = true
-    ) = FitProWakeSettingRequestPolicy.shouldStart(connected, exactIdentity, capture, uart, alreadySent, idle)
+    ) = FitProScheduleSettingRequestPolicy.shouldStart(connected, exactIdentity, capture, uart, alreadySent, idle)
 
     @Test fun permitsOneExplicitObservedIdleRead() = assertTrue(allowed())
     @Test fun blocksDisconnectedOrUnverifiedWatch() {

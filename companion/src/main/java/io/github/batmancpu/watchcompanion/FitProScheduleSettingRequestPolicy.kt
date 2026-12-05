@@ -1,7 +1,7 @@
 package io.github.batmancpu.watchcompanion
 
-/** Gate for one explicit, read-only raise-to-wake schedule query. */
-internal object FitProWakeSettingRequestPolicy {
+/** Gate for one explicit, read-only schedule query on the verified T700 session. */
+internal object FitProScheduleSettingRequestPolicy {
     fun shouldStart(
         connected: Boolean,
         exactWatchIdentity: Boolean,

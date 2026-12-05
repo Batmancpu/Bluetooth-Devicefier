@@ -11,6 +11,7 @@
 **Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.4
 **Current feature status:** read-only raise-to-wake schedule query is CI-verified; response comparison on physical V09708 pending.
 **Release validation:** debug and signed workflows passed; certificate, package/version, signature, ZIP alignment, permissions and published checksum verified. Release is public and Obtainium-ready; no physical watch setting response has been verified by this agent.
+**Next implementation batch:** the APK-derived read-only Do Not Disturb schedule query is implemented in the current source tree; CI validation and owner comparison on the target are pending. No DND write is exposed.
 
 ## Current authoritative objective — 2026-12-05
 

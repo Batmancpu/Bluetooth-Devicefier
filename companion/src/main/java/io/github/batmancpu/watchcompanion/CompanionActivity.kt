@@ -263,6 +263,10 @@ class CompanionActivity : ComponentActivity() {
             .put("raise_to_wake_read_pending", state.wakeReadPending)
             .put("raise_to_wake_read_result", state.wakeReadResult)
             .put("raise_to_wake_values_included", false)
+            .put("do_not_disturb_read_attempted", state.disturbReadAttempted)
+            .put("do_not_disturb_read_pending", state.disturbReadPending)
+            .put("do_not_disturb_read_result", state.disturbReadResult)
+            .put("do_not_disturb_values_included", false)
             .put("bluetooth_address_included", false)
         val received = JSONArray()
         packets.forEach { p ->
@@ -486,6 +490,26 @@ class CompanionActivity : ComponentActivity() {
                 val start = String.format(Locale.ROOT, "%02d:%02d", schedule.startMinute / 60, schedule.startMinute % 60)
                 val end = String.format(Locale.ROOT, "%02d:%02d", schedule.endMinute / 60, schedule.endMinute % 60)
                 Text("Raise-to-wake: ${if (schedule.enabled) "On" else "Off"} · $start–$end")
+                Text("Held only in memory for this connection; values are omitted from diagnostics.")
+            }
+        }
+        Section("Do Not Disturb · read only") {
+            Text("Read the watch's current DND state and schedule. This app will not toggle or change it.")
+            Button(enabled = connected && watch.listening && watch.uartListening &&
+                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
+                !watch.disturbReadPending && !watch.disturbReadAttempted &&
+                !watch.wakeReadPending && !watch.alarmReadPending && !watch.activityReadPending &&
+                !watch.timePending && !watch.dialPending,
+                onClick = { client.requestDoNotDisturbSchedule() }) {
+                Text("Read DND schedule once")
+            }
+            Text(watch.disturbReadResult)
+            Text("One read per connection; no retry. Target behavior must be compared with the watch.")
+            watch.disturbSchedule?.let { schedule ->
+                val start = String.format(Locale.ROOT, "%02d:%02d", schedule.startMinute / 60, schedule.startMinute % 60)
+                val end = String.format(Locale.ROOT, "%02d:%02d", schedule.endMinute / 60, schedule.endMinute % 60)
+                Text("Do Not Disturb: ${if (schedule.enabled) "On" else "Off"} · $start–$end")
                 Text("Held only in memory for this connection; values are omitted from diagnostics.")
             }
         }

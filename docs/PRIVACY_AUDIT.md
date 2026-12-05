@@ -12,7 +12,7 @@ Parsed manifest: 240 activities (133 explicit exported true), 30 services (14), 
 | NotifyService | Optional user-authorized notification source; legitimate consent required |
 | OTA SDKs | Unnecessary/prohibited; exclude |
 | WatchThemeHelper / dial conversion | Useful offline candidate; independently derive format before implementation |
-Current companion manifest (v0.4.2): legacy Bluetooth and coarse/fine location permissions are capped at API 30 for older Android; Android 31+ uses Nearby Devices with `neverForLocation`. The app does not collect location. There is no INTERNET permission, notification listener, contacts/SMS/call log, analytics dependency, exported service or provider. Compose/AndroidX/JUnit are the only direct Gradle dependencies. No advertising or analytics components were imported into the companion; there were no additional privacy components to remove in the current source. The signed release workflow checks the compiled manifest for prohibited permissions. Network behavior and Play Protect acceptance remain separate validation concerns.
+Current companion manifest (v0.4.4 and this source batch): legacy Bluetooth and coarse/fine location permissions are capped at API 30 for older Android; Android 31+ uses Nearby Devices with `neverForLocation`. The app does not collect location. There is no INTERNET permission, notification listener, contacts/SMS/call log, analytics dependency, exported service or provider. Compose/AndroidX/JUnit are the only direct Gradle dependencies. No advertising or analytics components were imported into the companion; there were no additional privacy components to remove in the current source. The signed release workflow checks the compiled manifest for prohibited permissions. Network behavior and Play Protect acceptance remain separate validation concerns.
 
 The Watch/Wallpaper/Diagnostics screen organization and header `Copy report` action add no permission, background component, SDK, network access or Bluetooth operation. Copying is still a user tap; raw watch payloads remain excluded unless the user enables the existing private-data checkbox.
 
@@ -31,3 +31,6 @@ The new alarm feature sends one explicit, target-identity-gated list-read packet
 
 ## 2026-12-05 — transient raise-to-wake setting read
 The new raise-to-wake feature is a user-tapped setting query with exact device/connection/observation gates. Its decoded enabled/schedule values remain only in connection memory and are excluded from diagnostics and logs. It does not alter the watch setting and adds no permission, storage, network, background service, or SDK.
+
+## 2026-12-05 — transient Do Not Disturb setting read
+The DND operation is one explicit read-only query after exact-device and user-enabled observation gates. Its enabled state and time window are held only in connection memory, omitted from diagnostics and logs, and cleared on disconnect. Diagnostics include attempt/pending/result only and `do_not_disturb_values_included: false`. No DND write, extra permission, storage, network, background service, or SDK is added.

@@ -314,6 +314,14 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Change:** one explicit, exact-identity-gated read-only query, transient schedule display and strict bounded decoder. It requires user-enabled UART observation and an idle connection, runs once per connection, requires both GATT write completion and a valid response, times out after five seconds, and never retries. No settings control or watch write is exposed.
 
 **Validation:** six decoder tests and four request-policy tests added; current JUnit count is 73. `git diff --check` passed. Local Gradle is unavailable. Source commit `0aafce9f9ddda8b2765f454f79be3f119df2c04f` passed Actions run `47485538781`: unit tests, APK build, signature/alignment/package/permission checks and artifact upload succeeded. The candidate still needs physical comparison; the agent sent no Bluetooth commands.
+## 2026-12-05 — read-only Do Not Disturb schedule
+**Starting point:** signed v0.4.4/code 9, source `dbd262e4073a85fcaf59385e8d77784f539d5e3b`; debug run `47486267200` and signed run `47486267223` passed.
+
+**Evidence:** HiWatch Pro's `SDKCmdMannager.getDistuModeInfo()` calls `SendData.getSetInfoByKey(9)` for DND. `BaseReceiveData.SetInfoByKey()` dispatches group `0x1A`/key 9 to `saveDisturbSwitch()`, which reads enabled plus start/end minute values. The query is `CD00051A01090000`; the DND setter is not implemented.
+
+**Change:** generalize the typed time-window codec/policy for keys 7 and 9, with key-specific request/response validation. Add one explicit DND read per exact T700 connection, only while user-enabled UART observation is active and the operation queue is idle. Use normal UART WRITE_WITH_RESPONSE, require GATT completion and a complete bounded response, time out after five seconds without retry, clear values on disconnect and omit values from diagnostics. Add a one-tap read-only UI section and decoder tests. No DND mutation, new permission, persistence, service, or network behavior.
+
+**Validation:** source unit tests and Android build pending CI; local Gradle wrapper/tool is unavailable. Physical key-9 response is unobserved and must be compared with the watch before calling it supported. Agent sent no Bluetooth command.
 ## 2026-12-05 — v0.4.4 signed release candidate
 **Starting point:** latest signed release v0.4.3/code 8. Source commit `0aafce9f9ddda8b2765f454f79be3f119df2c04f` passed Actions run `47485538781` with 73 annotated tests.
 
