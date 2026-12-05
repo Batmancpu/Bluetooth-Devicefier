@@ -140,3 +140,7 @@ Reorganize existing actions and read results; no new watch behavior. Keep diagno
 
 ## 2026-12-05 — Phone-only reusable watch illustration
 The device frame is a local approximate rendering of the documented T700 Pro Max shape, not a firmware or installed-face view. Keep local preview/export and verified crop math separate from device operations.
+
+
+## 2026-12-05 — Dashboard and health presentation
+Show only actual existing connection and candidate activity values; no invented metrics or synthetic history. Quick links are navigation only.

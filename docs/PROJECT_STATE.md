@@ -1,3 +1,7 @@
+## 2026-12-05 — Android-only UI batch 4
+Batch 3 commit aa489febeb4f5ef650bd6448024869db4e3beaf4 passed exact-commit Android workflow 47505260944. Batch 4 adds a dashboard status/battery strip, navigation-only quick links and glass activity metrics using only the existing transient candidate daily summary. Missing and unverified measurements have explicit unavailable states; no fabricated rings/history/goals. Existing operation-related source lines compared unchanged; no device code, manifest, permissions, dependencies or transfer changes. CI pending for batch 4; no hardware operations or signed release. Next: grouped settings and local wallpaper studio polish.
+
+
 ## 2026-12-05 — Android-only UI batch 3
 Batch 2 commit 64b8af84eb4f11a04e2a74d4e10777e3c3c48082 passed exact-commit Android workflow 47504999489 (tests, debug APK and verification). Batch 3 adds a reusable vector-like Compose watch frame with dark strap, metallic case, bezel and exact aspect-ratio display; shared by the dashboard illustration and local crop preview. The illustration is approximate because the original photographs were not available to this agent. It does not display or modify the actual installed watch face. Existing crop math, gesture bounds, export, BLE operation callbacks and gates remain unchanged. No new hardware operation, permission, transfer or device capability. Batch 3 CI pending. Next: richer local health and grouped settings styling, motion and release validation.
 
