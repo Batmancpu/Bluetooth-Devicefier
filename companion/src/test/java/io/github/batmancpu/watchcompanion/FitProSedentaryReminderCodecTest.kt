@@ -52,7 +52,7 @@ class FitProSedentaryReminderCodecTest {
         repeatMask: Int
     ): ByteArray = byteArrayOf(
         0xcd.toByte(), 0, 13, 0x1a, 1, 3, 0, 8,
-        siesta.toByte(), enabled.toByte(), 0, 150, interval.toByte(),
+        siesta.toByte(), enabled.toByte(), 0.toByte(), 150.toByte(), interval.toByte(),
         startHour.toByte(), endHour.toByte(), repeatMask.toByte()
     )
 }

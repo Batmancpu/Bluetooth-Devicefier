@@ -12,7 +12,7 @@ Latest signed release v0.4.5/code 10 is public at https://github.com/Batmancpu/b
 
 Source commit `05f8b312ce08ccea257abe38dc04886f1b4b393f` adds a read-only DND schedule query using the original app's exact key 9 frame `CD00051A01090000`; decoder tests, strict watch identity, active temporary observation, normal UART write-with-response, one attempt per connection and five-second no-retry behavior are included. Its Android workflow run `47487648171` passed with 76 annotated test methods. No setting write is exposed. The target response and values remain unverified until the owner compares them with the watch.
 
-The latest implementation batch adds a one-tap read-only sedentary reminder settings query from the reference APK's exact key-3 request. Its CI result and physical response comparison are pending. The interval unit and repeat mask remain uninterpreted; never expose the separate group 0x12/key 0x05 setting write.
+The latest implementation batch adds a one-tap read-only sedentary reminder settings query from the reference APK's exact key-3 request. Initial run `47490077623` failed on a Kotlin test-fixture Int/Byte mismatch; the narrow conversion repair has been committed and its workflow must be polled to success before further changes. The physical response comparison is pending. The interval unit and repeat mask remain uninterpreted; never expose the separate group 0x12/key 0x05 setting write.
 
 The debug artifact label repair is included in the release source: it derives and validates `versionName` from `companion/build.gradle.kts`; the latest debug artifact is `T700-Companion-v0.4.5-debug-APK`.
 
