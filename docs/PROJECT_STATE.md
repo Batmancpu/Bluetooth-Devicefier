@@ -6,14 +6,15 @@
 **Active application:** T700 Companion
 **Latest verified release:** v0.4.4 (versionCode 9), permanent signed GitHub Release
 **Latest verified release source:** `dbd262e4073a85fcaf59385e8d77784f539d5e3b` (debug run `47486267200`; signed release run `47486267223`; 73 annotated tests)
-**Latest CI-verified source:** `05f8b312ce08ccea257abe38dc04886f1b4b393f` (run `47487648171` SUCCESS; 76 annotated tests)
+**Latest CI-verified source:** `9df859e06733f8bfe0c16c9e2bd9942b40360029` (run `47488030186` SUCCESS; includes the 76-test DND implementation)
 **APK:** 6,568,246 bytes; SHA-256 `56f45495bf6a7d93dee94d557f49fd939fe74090460a64cabcee06ae896b7a2d`
 **Certificate SHA-256:** `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153`
 **Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.4
 **Current feature status:** read-only raise-to-wake schedule query is CI-verified; response comparison on physical V09708 pending.
 **Release validation:** debug and signed workflows passed; certificate, package/version, signature, ZIP alignment, permissions and published checksum verified. Release is public and Obtainium-ready; no physical watch setting response has been verified by this agent.
 **Current candidate:** the APK-derived read-only Do Not Disturb schedule query passed CI run `47487648171`; physical response/value comparison remains pending. No DND write is exposed.
-**CI workflow note:** the v0.4.4 debug artifact was internally version 0.4.4/code 9 but its Actions artifact label remained 0.3.1; a dynamic version-label repair is now pending CI.
+**CI workflow:** run `47488030186` passed and generated `T700-Companion-v0.4.4-debug-APK`, matching APK badging; artifact labels now come from Gradle's version.
+**Current release candidate:** v0.4.5 / versionCode 10; signed release validation and publication pending.
 
 ## Current authoritative objective — 2026-12-05
 

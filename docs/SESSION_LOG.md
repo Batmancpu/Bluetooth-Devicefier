@@ -327,7 +327,7 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 
 **Change:** derive and validate a semantic `versionName` from the module Gradle file, then include it in the debug artifact name. This changes only CI metadata; the signed production release asset naming is unaffected.
 
-**Validation:** workflow test/build/metadata checks pending CI. No source behavior, permission, app signing or watch operation changes.
+**Validation:** workflow run `47488030186` passed against commit `9df859e06733f8bfe0c16c9e2bd9942b40360029`. The uploaded artifact was `T700-Companion-v0.4.4-debug-APK`, and APK badging in the same job confirmed versionName `0.4.4` / versionCode `9`. Tests, APK build, signature/alignment/permission checks and artifact upload passed. No source behavior, permission, app signing or watch operation changes.
 ## 2026-12-05 — v0.4.4 signed release candidate
 **Starting point:** latest signed release v0.4.3/code 8. Source commit `0aafce9f9ddda8b2765f454f79be3f119df2c04f` passed Actions run `47485538781` with 73 annotated tests.
 
@@ -335,3 +335,9 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 
 **Validation:** signed release workflow must pass release unit tests, lint, build, pinned signing certificate, APK alignment/signature, package/version/permissions and checksum, then publish to the exact `main` commit. No release may be claimed until verified.
 **Verified result:** source commit `dbd262e4073a85fcaf59385e8d77784f539d5e3b` passed APK workflow `47486267200` and signed release workflow `47486267223`; both jobs succeeded. Release unit tests and lint passed. The signer was verified as permanent certificate SHA-256 `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153`; package `io.github.batmancpu.watchcompanion`, version 0.4.4/code 9, signature, alignment and release permission checks passed. Public non-draft/non-prerelease release: https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.4. APK asset `T700-Companion-v0.4.4.apk`, 6,568,246 bytes, SHA-256 `56f45495bf6a7d93dee94d557f49fd939fe74090460a64cabcee06ae896b7a2d`; downloaded APK hash matched both release metadata and `.sha256` asset. All 73 annotated unit test methods passed. No watch commands were sent; physical raise-to-wake, alarm, and daily-summary response checks remain outstanding.
+## 2026-12-05 — v0.4.5 signed release candidate
+**Starting point:** latest signed v0.4.4/code 9; its package, permanent signer, size and checksum are recorded above. DND implementation commit `05f8b312ce08ccea257abe38dc04886f1b4b393f` passed run `47487648171` with 76 annotated tests; debug artifact-label repair source `9df859e06733f8bfe0c16c9e2bd9942b40360029` passed run `47488030186` and created a version-matched artifact.
+
+**Change:** prepare v0.4.5/code 10 to distribute the one-tap, read-only key-9 DND schedule candidate. Release notes state its physical response remains unobserved. Preserve package and signing identity; no setting write or permission is added.
+
+**Validation:** signed workflow must pass release tests/lint/build, permanent signing-certificate check, APK signature/alignment/package/version/permission/checksum validation, and publish only from the exact `main` commit. The DND response on the watch is still unknown; no command was sent by the agent.
