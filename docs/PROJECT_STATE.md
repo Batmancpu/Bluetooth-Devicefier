@@ -1,3 +1,7 @@
+## 2026-12-05 — Android-only UI batch 5
+Batch 4 commit d453c60345c9614a888194d66d2393c015bdd8ba passed Android workflow 47506730040. Batch 5 adds searchable grouped settings, separate read-only device/diagnostics/about/appearance pages, persistent phone-only system/light/dark and reduced-motion settings, and settings search unit tests. The existing device-related callback lines are unchanged; no BLE, permission, firmware, face transfer, dependency or manifest changes. CI pending for batch 5. Next: local customization studio and elastic glass polish, then release validation.
+
+
 ## 2026-12-05 — Android-only UI batch 4
 Batch 3 commit aa489febeb4f5ef650bd6448024869db4e3beaf4 passed exact-commit Android workflow 47505260944. Batch 4 adds a dashboard status/battery strip, navigation-only quick links and glass activity metrics using only the existing transient candidate daily summary. Missing and unverified measurements have explicit unavailable states; no fabricated rings/history/goals. Existing operation-related source lines compared unchanged; no device code, manifest, permissions, dependencies or transfer changes. CI pending for batch 4; no hardware operations or signed release. Next: grouped settings and local wallpaper studio polish.
 

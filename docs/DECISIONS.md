@@ -144,3 +144,7 @@ The device frame is a local approximate rendering of the documented T700 Pro Max
 
 ## 2026-12-05 — Dashboard and health presentation
 Show only actual existing connection and candidate activity values; no invented metrics or synthetic history. Quick links are navigation only.
+
+
+## 2026-12-05 — Local appearance and settings
+Settings navigation, search, theme and reduced motion are phone-only. Persist appearance separately from watch state; retain all device read controls and their gates.

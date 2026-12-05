@@ -69,6 +69,19 @@ class CompanionActivity : ComponentActivity() {
     private val faceHeight get() = (watch.dialHeight ?: FaceLab.PREVIEW_HEIGHT).toString()
     private val appVersion by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown" }
     private var phoneClock by mutableStateOf("Not checked yet")
+    private var appearance by mutableStateOf(PhoneAppearance.SYSTEM)
+    private var reducedMotion by mutableStateOf(false)
+    private val appearancePrefs by lazy { getSharedPreferences("brrwatch_phone_appearance", MODE_PRIVATE) }
+
+    private fun setPhoneAppearance(value: PhoneAppearance) {
+        appearance = value
+        appearancePrefs.edit().putString("theme", value.name).apply()
+    }
+
+    private fun setPhoneReducedMotion(value: Boolean) {
+        reducedMotion = value
+        appearancePrefs.edit().putBoolean("reduced_motion", value).apply()
+    }
 
     private val permissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -123,7 +136,11 @@ class CompanionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         client = WatchBleClient(this, { targets = it }, { watch = it }, ::note)
         watch = client.snapshot()
-        setContent { BRLiquidTheme { CompanionScreen() } }
+        appearance = PhoneAppearance.values().firstOrNull {
+            it.name == appearancePrefs.getString("theme", null)
+        } ?: PhoneAppearance.SYSTEM
+        reducedMotion = appearancePrefs.getBoolean("reduced_motion", false)
+        setContent { BRLiquidTheme(appearance, reducedMotion) { CompanionScreen() } }
     }
     private fun permissionList(): Array<String> =
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
@@ -516,23 +533,82 @@ class CompanionActivity : ComponentActivity() {
     }
 
     @Composable private fun SettingsTab() {
+        var page by rememberSaveable { mutableStateOf("root") }
+        var search by rememberSaveable { mutableStateOf("") }
+        BackHandler(enabled = page != "root") { page = "root" }
+        if (page != "root") {
+            TextButton(onClick = { page = "root" }) { Text("‹ Settings") }
+        }
+        when (page) {
+            "device" -> {
+                Text("Watch settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Section("Read-only controls") {
+                    Text("The controls below read existing watch settings only. They do not change alarms, reminders, display behavior or heart monitoring. Enable temporary observation in Watch first.")
+                }
+                DeviceSettingsContent()
+            }
+            "appearance" -> {
+                Text("Appearance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Section("Phone theme") {
+                    PhoneAppearance.values().forEach { option ->
+                        PhoneChoiceRow(option.title, appearance == option) { setPhoneAppearance(option) }
+                    }
+                    Text("These preferences affect the Android app only.", style = MaterialTheme.typography.bodySmall)
+                }
+                Section("Motion") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Reduce motion", fontWeight = FontWeight.SemiBold)
+                            Text("Use immediate navigation selection.", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(checked = reducedMotion, onCheckedChange = { setPhoneReducedMotion(it) })
+                    }
+                }
+            }
+            "diagnostics" -> {
+                Text("Advanced diagnostics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                DiagnosticsTab()
+            }
+            "about" -> {
+                Text("About brrWatch", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Section("brrWatch · v$appVersion") {
+                    Text("T700 Pro Max companion")
+                    Text("Android-only interface. No firmware update, face upload or new watch commands.")
+                    Text("Local data and offline operation.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            else -> {
+                Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = search, onValueChange = { search = it },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                    label = { Text("Search settings") },
+                    trailingIcon = { if (search.isNotEmpty()) TextButton(onClick = { search = "" }) { Text("Clear") } })
+                val entries = listOf(
+                    PhoneSettingsEntry("device", "Watch settings", "Alarms, display, DND and monitoring · read only", "Device", "alarm brightness raise wake sedentary reminder heart rate"),
+                    PhoneSettingsEntry("appearance", "Appearance", "Light, dark, system and reduced motion", "Personalization", "theme glass color animation"),
+                    PhoneSettingsEntry("diagnostics", "Advanced diagnostics", "Privacy, export, feature checks and logs", "System", "bluetooth report raw bytes notifications"),
+                    PhoneSettingsEntry("about", "About brrWatch", "Version and device safety", "System", "app version firmware")
+                ).filter { it.matches(search) }
+                entries.groupBy { it.group }.forEach { (group, items) ->
+                    Text(group.uppercase(Locale.ROOT), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    GlassPanel(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = 12.dp)) {
+                            items.forEachIndexed { index, entry ->
+                                if (index > 0) HorizontalDivider()
+                                PhoneSettingsRow(entry.title, entry.subtitle) { page = entry.id }
+                            }
+                        }
+                    }
+                }
+                if (entries.isEmpty()) Text("No matching settings.")
+            }
+        }
+    }
+
+    @Composable private fun DeviceSettingsContent() {
         val connected = watch.connection == "Connected"
-        var diagnostics by rememberSaveable { mutableStateOf(false) }
-        BackHandler(enabled = diagnostics) { diagnostics = false }
-        if (diagnostics) {
-            TextButton(onClick = { diagnostics = false }) { Text("Back to settings") }
-            Text("Advanced diagnostics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            DiagnosticsTab()
-            return
-        }
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Section("Advanced diagnostics") {
-            Text("Existing test controls, privacy options and diagnostic reports.")
-            OutlinedButton(onClick = { diagnostics = true }) { Text("Open diagnostics") }
-        }
-        Section("Watch settings") {
-            Text("The controls below read existing watch settings only. They do not change alarms, reminders, display behavior or heart monitoring. Enable temporary observation in Watch first.")
-        }
         Section("Read-only alarms") {
             Text("The original app supports reading the current alarm list. This app does not create, edit, enable, or delete alarms.")
             Button(enabled = connected && watch.listening && watch.uartListening &&
