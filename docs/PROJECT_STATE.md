@@ -1,3 +1,7 @@
+## 2026-12-05 — Android-only UI batch 1
+Owner-approved restriction: phone presentation only; no new device operations. Batch 1 adds an original, dependency-free BR Liquid gradient theme, translucent panels and a spring-selected floating navigation capsule; existing Watch/Wallpaper/Diagnostics destinations and every existing operation callback/gate are unchanged. The launcher package/signature/version are unchanged; no production publication in this batch. CI pending for this commit; no hardware operations performed. Optical backdrop/refraction, four-tab organization, precise photo-matched model and further polish are later UI-only batches. Do not add new BLE capabilities or face uploads.
+
+
 # Project state — canonical handoff
 
 **Last consolidated:** 2026-12-05 (Asia/Kolkata)

@@ -120,7 +120,7 @@ class CompanionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         client = WatchBleClient(this, { targets = it }, { watch = it }, ::note)
         watch = client.snapshot()
-        setContent { MaterialTheme { Surface { CompanionScreen() } } }
+        setContent { BRLiquidTheme { CompanionScreen() } }
     }
     private fun permissionList(): Array<String> =
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
@@ -349,18 +349,13 @@ class CompanionActivity : ComponentActivity() {
     @Composable private fun CompanionScreen() {
         var destination by rememberSaveable { mutableStateOf(CompanionDestination.WATCH) }
         Scaffold(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             bottomBar = {
-                NavigationBar {
-                    CompanionDestination.values().forEach { item ->
-                        NavigationBarItem(
-                            selected = destination == item,
-                            onClick = { destination = item },
-                            icon = { Text(item.mark, style = MaterialTheme.typography.titleMedium) },
-                            label = { Text(item.title) },
-                            alwaysShowLabel = true
-                        )
-                    }
-                }
+                GlassTabBar(
+                    items = CompanionDestination.values().map { it.title },
+                    selectedIndex = destination.ordinal,
+                    onSelect = { destination = CompanionDestination.values()[it] }
+                )
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
@@ -370,7 +365,7 @@ class CompanionActivity : ComponentActivity() {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("T700 Companion", style = MaterialTheme.typography.titleLarge,
+                        Text("brrWatch", style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold)
                         Text("${watch.connection} · v$appVersion", style = MaterialTheme.typography.bodySmall)
                     }
@@ -634,8 +629,8 @@ class CompanionActivity : ComponentActivity() {
         }
     }
     @Composable private fun Section(title: String, content: @Composable () -> Unit) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
                 content()

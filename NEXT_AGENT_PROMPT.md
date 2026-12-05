@@ -1,3 +1,11 @@
+## 2026-12-05 — Owner restriction: Android-only visual overhaul
+The owner explicitly limits the brrWatch redesign to the Android companion presentation layer. Do not redesign the physical watch UI, upload faces, change watch settings, introduce new device commands/read requests, subscriptions, background polling, permissions, firmware/OTA/DFU/reset or alter existing BLE safety policies as part of this work. Keep existing deliberate operations and their exact gates unchanged. Wallpaper editing, previews and PNG export are phone-local only. Health UI may present existing data with truthful confidence/missing states; no fabricated measurements. This supersedes any broader feature authorization for the redesign. No agent may treat visual changes as authorization for hardware work. Proceed sequentially on main, verify each code batch in CI, and publish only a fully verified signed Android update.
+
+
+## 2026-12-05 — Android-only UI batch 1
+Owner-approved restriction: phone presentation only; no new device operations. Batch 1 adds an original, dependency-free BR Liquid gradient theme, translucent panels and a spring-selected floating navigation capsule; existing Watch/Wallpaper/Diagnostics destinations and every existing operation callback/gate are unchanged. The launcher package/signature/version are unchanged; no production publication in this batch. CI pending for this commit; no hardware operations performed. Optical backdrop/refraction, four-tab organization, precise photo-matched model and further polish are later UI-only batches. Do not add new BLE capabilities or face uploads.
+
+
 # T700 Companion — current continuation prompt (2026-12-05)
 
 Continue the user's full implementation authorization: build the maximum useful, genuinely supported T700 Pro Max feature set, independently reimplement it, and continue through tested signed release publication. Work sequentially in small batches on `main`; inspect the exact live parent, preserve user work, update the handoff files in the same commit, run/poll GitHub Actions to completion, repair failures from logs, then start the next batch. Do not stop at a plan or after this one clock feature.
