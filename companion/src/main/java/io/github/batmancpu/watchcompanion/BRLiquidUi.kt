@@ -3,6 +3,7 @@ package io.github.batmancpu.watchcompanion
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.spring
@@ -24,6 +25,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -34,6 +36,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -85,10 +89,12 @@ internal fun GlassPanel(modifier: Modifier = Modifier, content: @Composable () -
     val shape = RoundedCornerShape(26.dp)
     val dark = colors.background == Color(0xFF090E17)
     Box(modifier.clip(shape).background(
-        Brush.verticalGradient(listOf(colors.surface.copy(alpha = .96f), colors.surface.copy(alpha = .80f)))
-    ).border(1.dp, Brush.verticalGradient(listOf(
-        colors.outline.copy(alpha = if (dark) .48f else .34f),
-        colors.outline.copy(alpha = .12f)
+        Brush.verticalGradient(listOf(colors.surface.copy(alpha = .98f),
+            colors.surface.copy(alpha = .87f), colors.surfaceVariant.copy(alpha = .47f)))
+    ).border(1.dp, Brush.linearGradient(listOf(
+        Color.White.copy(alpha = if (dark) .24f else .92f),
+        colors.outline.copy(alpha = if (dark) .30f else .18f),
+        colors.outline.copy(alpha = .09f)
     )), shape)) {
         CompositionLocalProvider(LocalContentColor provides colors.onSurface) { content() }
     }
@@ -99,9 +105,9 @@ internal fun GlassTabBar(items: List<String>, selectedIndex: Int, backdrop: Phon
     if (items.isEmpty()) return
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(40.dp)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
-            Modifier.fillMaxWidth().clip(shape).samplePhoneBackdrop(backdrop).background(
+            Modifier.widthIn(max = 580.dp).fillMaxWidth().shadow(6.dp, shape, clip = false).clip(shape).samplePhoneBackdrop(backdrop).background(
                 Brush.verticalGradient(listOf(
                     colors.surface.copy(alpha = if (backdrop != null) .70f else 1f),
                     colors.surfaceVariant.copy(alpha = if (backdrop != null) .56f else .96f)
@@ -157,11 +163,18 @@ internal data class PhoneSettingsEntry(val id: String, val title: String, val su
 }
 
 @Composable
-internal fun PhoneSettingsRow(title: String, subtitle: String, onClick: () -> Unit) {
+internal fun PhoneSettingsRow(title: String, subtitle: String, kind: String, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().elasticPress(interactions).clip(RoundedCornerShape(16.dp))
         .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val colors = MaterialTheme.colorScheme
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp))
+            .background(Brush.verticalGradient(listOf(colors.primaryContainer, colors.primaryContainer.copy(alpha = .55f))))
+            .border(1.dp, colors.primary.copy(alpha = .18f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center) {
+            SettingsGlyph(kind, colors.onPrimaryContainer)
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -250,5 +263,149 @@ private fun PhoneTabIcon(index: Int, color: Color) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+internal fun PhoneFrostedHeader(title: String, subtitle: String?, scroll: ScrollState,
+                               onBack: (() -> Unit)?, onCopyReport: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val reduced = LocalPhoneReducedMotion.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (onBack != null) {
+            val interactions = remember { MutableInteractionSource() }
+            GlassPanel(Modifier.size(48.dp).elasticPress(interactions)
+                .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onBack)
+                .semantics { contentDescription = "Back" }) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(22.dp)) {
+                        val u = size.width / 24f
+                        drawLine(colors.onSurface, Offset(14f*u,5f*u), Offset(7f*u,12f*u), 2f*u, StrokeCap.Round)
+                        drawLine(colors.onSurface, Offset(7f*u,12f*u), Offset(14f*u,19f*u), 2f*u, StrokeCap.Round)
+                    }
+                }
+            }
+        }
+        GlassPanel(Modifier.weight(1f).graphicsLayer {
+            alpha = if (reduced) 1f else 1f - (scroll.value / 160.dp.toPx()).coerceIn(0f, 1f) * .16f
+        }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+            }
+        }
+        val interactions = remember { MutableInteractionSource() }
+        GlassPanel(Modifier.size(48.dp).elasticPress(interactions)
+            .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onCopyReport)
+            .semantics { contentDescription = "Copy report" }) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(22.dp)) {
+                    val u = size.width / 24f
+                    val stroke = Stroke(1.8f*u, cap = StrokeCap.Round)
+                    drawRoundRect(colors.onSurface, topLeft = Offset(4f*u,3f*u), size = Size(12f*u,15f*u),
+                        cornerRadius = CornerRadius(3f*u), style = stroke)
+                    drawRoundRect(colors.onSurface, topLeft = Offset(9f*u,7f*u), size = Size(12f*u,15f*u),
+                        cornerRadius = CornerRadius(3f*u), style = stroke)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsGlyph(kind: String, tint: Color) {
+    when (kind) {
+        "device" -> PhoneTabIcon(0, tint)
+        "appearance" -> PhoneTabIcon(2, tint)
+        else -> Canvas(Modifier.size(22.dp)) {
+            val u = size.width / 24f
+            val stroke = Stroke(width = 1.8f * u, cap = StrokeCap.Round)
+            fun p(x: Float, y: Float) = Offset(x * u, y * u)
+            when (kind) {
+                "diagnostics" -> {
+                    val shield = Path().apply {
+                        moveTo(12f*u, 2.5f*u); lineTo(20f*u, 6f*u); lineTo(20f*u, 12f*u)
+                        quadraticTo(19f*u, 18f*u, 12f*u, 21.5f*u)
+                        quadraticTo(5f*u, 18f*u, 4f*u, 12f*u)
+                        lineTo(4f*u, 6f*u); close()
+                    }
+                    drawPath(shield, tint, style = stroke)
+                    drawLine(tint, p(8f,12f), p(11f,15f), 1.8f*u, StrokeCap.Round)
+                    drawLine(tint, p(11f,15f), p(16f,9f), 1.8f*u, StrokeCap.Round)
+                }
+                "media" -> {
+                    drawRoundRect(tint, topLeft = p(3f,12f), size = Size(5f*u,8f*u), cornerRadius = CornerRadius(2f*u), style = stroke)
+                    drawRoundRect(tint, topLeft = p(16f,12f), size = Size(5f*u,8f*u), cornerRadius = CornerRadius(2f*u), style = stroke)
+                    drawArc(tint, 180f, 180f, false, topLeft = p(3f,3f), size = Size(18f*u,18f*u), style = stroke)
+                }
+                else -> {
+                    drawCircle(tint, 9f*u, p(12f,12f), style = stroke)
+                    drawCircle(tint, 1f*u, p(12f,7.5f))
+                    drawLine(tint, p(12f,11f), p(12f,16.5f), 1.8f*u, StrokeCap.Round)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PhoneSearchGlyph() {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(Modifier.size(20.dp)) {
+        val u = size.width / 24f
+        drawCircle(tint, 6.5f*u, Offset(10f*u,10f*u), style = Stroke(1.8f*u))
+        drawLine(tint, Offset(15f*u,15f*u), Offset(21f*u,21f*u), 1.8f*u, StrokeCap.Round)
+    }
+}
+
+// Material3 still owns click, drag, accessibility and disabled semantics.
+@Composable
+internal fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
+        modifier = Modifier.elasticPress(interactions), interactionSource = interactions,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White, checkedTrackColor = colors.primary,
+            checkedBorderColor = colors.primary, uncheckedThumbColor = colors.onSurfaceVariant,
+            uncheckedTrackColor = colors.surfaceVariant, uncheckedBorderColor = colors.outline.copy(alpha = .50f)
+        ))
+}
+
+@Composable
+internal fun PhoneAppearanceSegments(selected: PhoneAppearance, onSelect: (PhoneAppearance) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(28.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(colors.surfaceVariant.copy(alpha = .65f))
+        .padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        PhoneAppearance.values().forEach { option ->
+            val active = option == selected
+            val interactions = remember { MutableInteractionSource() }
+            Box(Modifier.weight(1f).heightIn(min = 48.dp).elasticPress(interactions).clip(shape)
+                .background(if (active) colors.primaryContainer else Color.Transparent)
+                .selectable(selected = active, role = Role.RadioButton, interactionSource = interactions, indication = null,
+                    onClick = { onSelect(option) }).padding(6.dp), contentAlignment = Alignment.Center) {
+                Text(option.title, color = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PhoneCropSlider(label: String, value: Float, valueRange: ClosedFloatingPointRange<Float>,
+                             displayValue: String, onValueChange: (Float) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        .background(colors.surfaceVariant.copy(alpha = .30f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            Text(displayValue, color = colors.primary, style = MaterialTheme.typography.labelLarge)
+        }
+        Slider(value = value, valueRange = valueRange, onValueChange = onValueChange,
+            colors = SliderDefaults.colors(thumbColor = colors.primary,
+                activeTrackColor = colors.primary, inactiveTrackColor = colors.outline.copy(alpha = .25f)))
     }
 }

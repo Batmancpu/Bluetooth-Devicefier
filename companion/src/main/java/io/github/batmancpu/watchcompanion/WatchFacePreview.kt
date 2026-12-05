@@ -86,12 +86,9 @@ internal fun WatchFacePreview(bitmap: Bitmap?, crop: FaceCrop, width: Int, heigh
     }
     if (bitmap != null) {
         Text("Pinch to zoom, drag to position")
-        Text("Zoom")
-        Slider(value = crop.zoom, onValueChange = { onCrop(crop.copy(zoom = it)) }, valueRange = 1f..5f)
-        Text("Horizontal position")
-        Slider(value = crop.x, onValueChange = { onCrop(crop.copy(x = it)) }, valueRange = -1f..1f)
-        Text("Vertical position")
-        Slider(value = crop.y, onValueChange = { onCrop(crop.copy(y = it)) }, valueRange = -1f..1f)
+        PhoneCropSlider("Zoom", crop.zoom, 1f..5f, String.format(java.util.Locale.getDefault(), "%.1f×", crop.zoom)) { onCrop(crop.copy(zoom = it)) }
+        PhoneCropSlider("Horizontal position", crop.x, -1f..1f, "${(crop.x * 100).toInt()}%") { onCrop(crop.copy(x = it)) }
+        PhoneCropSlider("Vertical position", crop.y, -1f..1f, "${(crop.y * 100).toInt()}%") { onCrop(crop.copy(y = it)) }
         GlassOutlineButton(onClick = { onCrop(FaceCrop()) }) { Text("Reset crop") }
     }
 }

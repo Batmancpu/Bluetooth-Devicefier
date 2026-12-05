@@ -153,6 +153,7 @@ class CompanionActivity : ComponentActivity() {
         autoConnectOnLaunch = appearancePrefs.getBoolean("auto_connect_on_launch", true)
         setContent { BRLiquidTheme(appearance, reducedMotion) { CompanionScreen() } }
         if (autoConnectOnLaunch && savedInstanceState == null) withPermissions {
+            if (!autoConnectOnLaunch || isDestroyed) return@withPermissions
             if (bluetoothOn()) client.scan(autoConnect = true)
             else note("Bluetooth is off. Enable it and scan for your watch.")
         }
@@ -393,7 +394,9 @@ class CompanionActivity : ComponentActivity() {
 
     @Composable private fun CompanionScreen() {
         var destination by rememberSaveable { mutableStateOf(CompanionDestination.WATCH) }
+        var settingsPage by rememberSaveable { mutableStateOf("root") }
         val tabStates = rememberSaveableStateHolder()
+        BackHandler(enabled = destination == CompanionDestination.SETTINGS && settingsPage != "root") { settingsPage = "root" }
         val backdrop = rememberPhoneBackdrop(opticalGlass)
         val colors = MaterialTheme.colorScheme
         Scaffold(
@@ -416,28 +419,31 @@ class CompanionActivity : ComponentActivity() {
             Column(Modifier.fillMaxSize()
                 .capturePhoneBackdrop(backdrop, colors.background, colors.primaryContainer)
                 .padding(pagePadding)) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("brrWatch", style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold)
-                        Text("${watch.connection} · v$appVersion", style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = { copyDiagnostics() }) { Text("Copy report") }
-                }
-                tabStates.SaveableStateProvider(destination.name) {
+                val pageKey = if (destination == CompanionDestination.SETTINGS) "settings:$settingsPage" else destination.name
+                tabStates.SaveableStateProvider(pageKey) {
+                    val scroll = rememberScrollState()
+                    val title = if (destination == CompanionDestination.SETTINGS) when (settingsPage) {
+                        "device" -> "Watch settings"
+                        "appearance" -> "Appearance"
+                        "diagnostics" -> "Diagnostics"
+                        "media" -> "Media playback"
+                        "about" -> "About brrWatch"
+                        else -> "Settings"
+                    } else if (destination == CompanionDestination.WATCH) "brrWatch" else destination.title
+                    PhoneFrostedHeader(title = title,
+                        subtitle = if (destination == CompanionDestination.WATCH) "${watch.connection} · v$appVersion" else null,
+                        scroll = scroll,
+                        onBack = if (destination == CompanionDestination.SETTINGS && settingsPage != "root") ({ settingsPage = "root" }) else null,
+                        onCopyReport = { copyDiagnostics() })
                     Column(
-                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         when (destination) {
                             CompanionDestination.WATCH -> WatchTab { destination = it }
                             CompanionDestination.HEALTH -> HealthTab()
                             CompanionDestination.CUSTOMIZE -> WallpaperTab()
-                            CompanionDestination.SETTINGS -> SettingsTab()
+                            CompanionDestination.SETTINGS -> SettingsTab(settingsPage) { settingsPage = it }
                         }
                         Spacer(Modifier.height(12.dp + if (backdrop != null) padding.calculateBottomPadding() else 0.dp))
                     }
@@ -475,7 +481,7 @@ class CompanionActivity : ComponentActivity() {
                     Text("Connect automatically on app launch", fontWeight = FontWeight.SemiBold)
                     Text("Recognized watch only. No background retries.", style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = autoConnectOnLaunch, onCheckedChange = {
+                GlassSwitch(checked = autoConnectOnLaunch, onCheckedChange = {
                     autoConnectOnLaunch = it
                     appearancePrefs.edit().putBoolean("auto_connect_on_launch", it).apply()
                     if (!it && watch.connection == "Disconnected") client.stopScan()
@@ -512,7 +518,7 @@ class CompanionActivity : ComponentActivity() {
                     Text("Enabling syncs now if connected, then once on later connections after exact identity verification. No retry; disable any time.",
                         style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = watch.autoTimeSyncEnabled,
+                GlassSwitch(checked = watch.autoTimeSyncEnabled,
                     onCheckedChange = { client.setAutoTimeSyncEnabled(it) })
             }
             GlassActionButton(enabled = connected && watch.uartListening && !watch.timePending && !watch.timeCommandSent &&
@@ -539,8 +545,7 @@ class CompanionActivity : ComponentActivity() {
 
     @Composable private fun HealthTab() {
         val connected = watch.connection == "Connected"
-        Text("Health", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Only data already received from the watch is displayed. Measurements are not generated by the phone.")
+                Text("Only data already received from the watch is displayed. Measurements are not generated by the phone.")
         val summary = watch.dailySummary
         Section("Activity overview") {
             Text(if (summary == null) "No sample received" else "Provisional watch values",
@@ -579,27 +584,18 @@ class CompanionActivity : ComponentActivity() {
         }
     }
 
-    @Composable private fun SettingsTab() {
-        var page by rememberSaveable { mutableStateOf("root") }
+    @Composable private fun SettingsTab(page: String, onNavigate: (String) -> Unit) {
         var search by rememberSaveable { mutableStateOf("") }
-        BackHandler(enabled = page != "root") { page = "root" }
-        if (page != "root") {
-            TextButton(onClick = { page = "root" }) { Text("‹ Settings") }
-        }
         when (page) {
             "device" -> {
-                Text("Watch settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Section("Read-only controls") {
+                                Section("Read-only controls") {
                     Text("The controls below read existing watch settings only. They do not change alarms, reminders, display behavior or heart monitoring. Enable temporary observation in Watch first.")
                 }
                 DeviceSettingsContent()
             }
             "appearance" -> {
-                Text("Appearance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Section("Phone theme") {
-                    PhoneAppearance.values().forEach { option ->
-                        PhoneChoiceRow(option.title, appearance == option) { setPhoneAppearance(option) }
-                    }
+                                Section("Phone theme") {
+                    PhoneAppearanceSegments(appearance, ::setPhoneAppearance)
                     Text("These preferences affect the Android app only.", style = MaterialTheme.typography.bodySmall)
                 }
                 Section("Liquid Glass") {
@@ -610,7 +606,7 @@ class CompanionActivity : ComponentActivity() {
                                 else "Live blur needs Android 12 or later. Lightweight glass is used here.",
                                 style = MaterialTheme.typography.bodySmall)
                         }
-                        Switch(checked = opticalGlass && Build.VERSION.SDK_INT >= 31,
+                        GlassSwitch(checked = opticalGlass && Build.VERSION.SDK_INT >= 31,
                             enabled = Build.VERSION.SDK_INT >= 31, onCheckedChange = { setPhoneOpticalGlass(it) })
                     }
                 }
@@ -620,35 +616,41 @@ class CompanionActivity : ComponentActivity() {
                             Text("Reduce motion", fontWeight = FontWeight.SemiBold)
                             Text("Reduce spring movement and press deformation.", style = MaterialTheme.typography.bodySmall)
                         }
-                        Switch(checked = reducedMotion, onCheckedChange = { setPhoneReducedMotion(it) })
+                        GlassSwitch(checked = reducedMotion, onCheckedChange = { setPhoneReducedMotion(it) })
                     }
                 }
             }
             "diagnostics" -> {
-                Text("Advanced diagnostics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                DiagnosticsTab()
+                                DiagnosticsTab()
             }
             "about" -> {
-                Text("About brrWatch", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Section("brrWatch · v$appVersion") {
+                                Section("brrWatch · v$appVersion") {
                     Text("T700 Pro Max companion")
                     Text("Android-only interface. No firmware update, face upload or new watch commands.")
                     Text("Local data and offline operation.", style = MaterialTheme.typography.bodySmall)
-                    Text("Music audio routing is controlled by Android. In Bluetooth settings, select the watch and disable Media audio if available; keep earbuds connected. Playback control may depend on the watch profile.")
+                }
+            }
+            "media" -> {
+                Section("Audio output · Android") {
+                    Text("Your earbuds should play the sound; the watch should only control playback.")
+                    Text("In Android Bluetooth settings, open the watch's device details and disable Media audio if available. Keep Media audio enabled for the earbuds. If you still need call alerts, leave Phone calls unchanged.")
+                    Text("Some watch firmware links remote-control support to its audio profile. Playback control is not guaranteed after disabling that profile; reconnect it if needed and select the earbuds from Android's media output picker.", style = MaterialTheme.typography.bodySmall)
                     GlassOutlineButton(onClick = { startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }) { Text("Open Bluetooth settings") }
+                    Text("brrWatch never changes audio routes, disconnects earbuds, or forces Bluetooth profile policies.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             else -> {
-                Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = search, onValueChange = { search = it },
+                                OutlinedTextField(value = search, onValueChange = { search = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                     label = { Text("Search settings") },
+                    leadingIcon = { PhoneSearchGlyph() },
                     trailingIcon = { if (search.isNotEmpty()) TextButton(onClick = { search = "" }) { Text("Clear") } })
                 val entries = listOf(
                     PhoneSettingsEntry("device", "Watch settings", "Alarms, display, DND and monitoring · read only", "Device", "alarm brightness raise wake sedentary reminder heart rate"),
                     PhoneSettingsEntry("appearance", "Appearance", "Light, dark, system and reduced motion", "Personalization", "theme glass color animation"),
                     PhoneSettingsEntry("diagnostics", "Advanced diagnostics", "Privacy, export, feature checks and logs", "System", "bluetooth report raw bytes notifications"),
+                    PhoneSettingsEntry("media", "Media playback", "Earbuds and watch audio routing", "Device", "music audio earbuds playback Bluetooth play pause seek"),
                     PhoneSettingsEntry("about", "About brrWatch", "Version and device safety", "System", "app version firmware")
                 ).filter { it.matches(search) }
                 entries.groupBy { it.group }.forEach { (group, items) ->
@@ -658,7 +660,7 @@ class CompanionActivity : ComponentActivity() {
                         Column(Modifier.padding(horizontal = 12.dp)) {
                             items.forEachIndexed { index, entry ->
                                 if (index > 0) HorizontalDivider()
-                                PhoneSettingsRow(entry.title, entry.subtitle) { page = entry.id }
+                                PhoneSettingsRow(entry.title, entry.subtitle, entry.id) { onNavigate(entry.id) }
                             }
                         }
                     }
@@ -769,8 +771,7 @@ class CompanionActivity : ComponentActivity() {
 
     @Composable private fun WallpaperTab() {
         val connected = watch.connection == "Connected"
-        Text("Customize", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Section("Wallpaper studio · phone only") {
+                Section("Wallpaper studio · phone only") {
             Text("Choose an original design or import a photo. All editing and export happen on this phone.")
             LocalWallpaperGallery(selectedName = localWallpaperName, available = !imageLoading, onSelect = ::selectLocalWallpaper)
             Text("The crop preview and PNG export are local. Watch upload is not enabled: the exact model font/template and this firmware's normal-transfer completion response are still unverified. No photo or watch-changing command is sent here.")

@@ -172,3 +172,7 @@ Publish v0.4.6 only via existing permanent-signing workflow; keep the Android-on
 
 ## 2026-12-05 — Revised owner authorization: guarded startup and evidence-first tests
 Owner requests complete brrMusic UI behavior adaptation, automatic discovery/connection and existing clock synchronization at app launch, investigation of non-working read-only queries, synthetic message/call tests, and keeping media audio on earbuds. This narrowly authorizes foreground automatic connection to a recognized T700 using the existing exact-name/GATT/identity gates, existing time sync, and fixing local observation bookkeeping. No guessed packets, firmware, OTA/DFU, watch-side UI, face uploads, new setting writes, destructive actions, pairing/bonding or unrelated Bluetooth profile manipulation. Do not automatically run unverified setting/health reads. Synthetic notifications/calls remain blocked until exact encoding and safe target-compatible operation evidence are documented; no real call, notification-listener privilege or phone content capture. Media routing is Android-controlled; no forced audio policy or earbuds disconnect. Source brrMusic GUIDELINES.md and component code are the UI behavior contract; see docs/BRRMUSIC_UI_PARITY.md. Keep changes sequential and verify CI before release.
+
+
+## 2026-12-05 — brrMusic presentation contract continuation
+Use independent compatible header/controls and separate phone subpage state; audio routing remains system-managed. No notification or call packet without target evidence.
