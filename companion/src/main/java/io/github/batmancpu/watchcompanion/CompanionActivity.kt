@@ -395,6 +395,22 @@ class CompanionActivity : ComponentActivity() {
 
     @Composable private fun WatchTab() {
         val connected = watch.connection == "Connected"
+        Section("My watch · T700 Pro Max") {
+            Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                WatchDeviceFrame(FaceLab.PREVIEW_WIDTH, FaceLab.PREVIEW_HEIGHT, Modifier.widthIn(max = 190.dp)) {
+                    Box(Modifier.matchParentSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Text("T700\nPro Max", color = androidx.compose.ui.graphics.Color(0xFFDCE8FF),
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
+            Text("Phone-only illustration · not the installed watch face", style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(watch.connection, fontWeight = FontWeight.Medium)
+                Text(watch.battery?.let { it.toString() + "%" } ?: "Battery —", fontWeight = FontWeight.Medium)
+            }
+        }
         Text("Only the observed T700 watch is selectable. Earbuds are ignored; no guessed commands or sensitive phone permissions are used.")
         Section("Connect") {
             Text(if (bluetoothOn()) "Phone Bluetooth: ON" else "Phone Bluetooth: OFF")

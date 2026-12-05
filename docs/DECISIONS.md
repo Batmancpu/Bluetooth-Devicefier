@@ -136,3 +136,7 @@ The owner explicitly limits the brrWatch redesign to the Android companion prese
 
 ## 2026-12-05 — Four phone-only destinations
 Reorganize existing actions and read results; no new watch behavior. Keep diagnostics accessible from Settings and local wallpapers under Customize. Do not enable unverified health or watch-side features.
+
+
+## 2026-12-05 — Phone-only reusable watch illustration
+The device frame is a local approximate rendering of the documented T700 Pro Max shape, not a firmware or installed-face view. Keep local preview/export and verified crop math separate from device operations.
