@@ -37,3 +37,6 @@ The DND operation is one explicit read-only query after exact-device and user-en
 
 ## 2026-12-05 — transient sedentary reminder settings read
 The one-tap query is read-only and requires exact-device identity plus user-enabled temporary UART observation. Parsed reminder values remain in connection memory only and are cleared on disconnect; diagnostics contain request attempt/pending/result status and explicitly report `sedentary_reminder_values_included: false`. No setting write, extra permission, persistent health/reminder storage, network, background service, or SDK is added.
+
+## 2026-12-05 — transient heart-rate monitoring configuration read
+The one-tap query reads monitoring configuration only; it does not start a sensor measurement or enable/disable the setting. Values remain in connection memory only, are cleared on disconnect and are omitted from diagnostics (`heart_auto_settings_values_included: false`). No sensor history, measurement values, new permission, storage, network, service or SDK is added.

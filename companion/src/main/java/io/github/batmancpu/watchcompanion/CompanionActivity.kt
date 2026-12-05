@@ -271,6 +271,10 @@ class CompanionActivity : ComponentActivity() {
             .put("sedentary_reminder_read_pending", state.sedentaryReadPending)
             .put("sedentary_reminder_read_result", state.sedentaryReadResult)
             .put("sedentary_reminder_values_included", false)
+            .put("heart_auto_settings_read_attempted", state.heartAutoReadAttempted)
+            .put("heart_auto_settings_read_pending", state.heartAutoReadPending)
+            .put("heart_auto_settings_read_result", state.heartAutoReadResult)
+            .put("heart_auto_settings_values_included", false)
             .put("bluetooth_address_included", false)
         val received = JSONArray()
         packets.forEach { p ->
@@ -484,7 +488,7 @@ class CompanionActivity : ComponentActivity() {
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.wakeReadPending && !watch.wakeReadAttempted && !watch.activityReadPending &&
-                !watch.alarmReadPending && !watch.timePending && !watch.dialPending,
+                !watch.alarmReadPending && !watch.heartAutoReadPending && !watch.timePending && !watch.dialPending,
                 onClick = { client.requestWakeSchedule() }) {
                 Text("Read raise-to-wake once")
             }
@@ -504,7 +508,7 @@ class CompanionActivity : ComponentActivity() {
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.disturbReadPending && !watch.disturbReadAttempted &&
                 !watch.wakeReadPending && !watch.alarmReadPending && !watch.activityReadPending &&
-                !watch.timePending && !watch.dialPending,
+                !watch.heartAutoReadPending && !watch.timePending && !watch.dialPending,
                 onClick = { client.requestDoNotDisturbSchedule() }) {
                 Text("Read DND schedule once")
             }
@@ -524,7 +528,7 @@ class CompanionActivity : ComponentActivity() {
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.sedentaryReadPending && !watch.sedentaryReadAttempted &&
                 !watch.disturbReadPending && !watch.wakeReadPending && !watch.alarmReadPending &&
-                !watch.activityReadPending && !watch.timePending && !watch.dialPending,
+                !watch.activityReadPending && !watch.heartAutoReadPending && !watch.timePending && !watch.dialPending,
                 onClick = { client.requestSedentaryReminder() }) {
                 Text("Read reminder settings once")
             }
@@ -534,6 +538,27 @@ class CompanionActivity : ComponentActivity() {
                 Text("Reminder: ${if (reminder.enabled) "On" else "Off"} · nap/siesta: ${if (reminder.siestaEnabled) "On" else "Off"}")
                 Text("Window: ${String.format(Locale.ROOT, "%02d:00–%02d:00", reminder.startHour, reminder.endHour)} · interval field ${reminder.intervalValue} (unit unverified)")
                 Text("Repeat mask raw value: 0x${reminder.repeatMaskRaw.toString(16).padStart(2, '0')} (not interpreted)")
+                Text("Held only in memory for this connection; values are omitted from diagnostics.")
+            }
+        }
+        Section("Automatic heart-rate monitoring · read only") {
+            Text("Read the current monitoring configuration. This does not start a measurement or change the setting.")
+            Button(enabled = connected && watch.listening && watch.uartListening &&
+                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
+                !watch.heartAutoReadPending && !watch.heartAutoReadAttempted &&
+                !watch.sedentaryReadPending && !watch.disturbReadPending && !watch.wakeReadPending &&
+                !watch.alarmReadPending && !watch.activityReadPending && !watch.timePending && !watch.dialPending,
+                onClick = { client.requestHeartAutoSettings() }) {
+                Text("Read monitoring settings once")
+            }
+            Text(watch.heartAutoReadResult)
+            Text("One read per connection; no retry. Compare the reply with the watch before treating it as verified.")
+            watch.heartAutoSettings?.let { settings ->
+                val start = String.format(Locale.ROOT, "%02d:%02d", settings.startMinute / 60, settings.startMinute % 60)
+                val end = String.format(Locale.ROOT, "%02d:%02d", settings.endMinute / 60, settings.endMinute % 60)
+                Text("Automatic monitoring: ${if (settings.enabled) "On" else "Off"} · sleep assist: ${if (settings.sleepAssistEnabled) "On" else "Off"}")
+                Text("Frequency raw value: ${settings.frequencyRaw} (unit unverified) · window $start–$end")
                 Text("Held only in memory for this connection; values are omitted from diagnostics.")
             }
         }

@@ -13,7 +13,7 @@
 **Release validation:** debug and signed workflows passed on the exact release commit; permanent certificate, package/version, APK signature, ZIP alignment, permissions, and published checksum were verified. The direct APK and checksum are available from the public release; release is Obtainium-ready. No DND query was sent by this agent.
 **Latest workflow artifact:** `T700-Companion-v0.4.5-debug-APK`, built by run `47488588748`; the published signed asset is `T700-Companion-v0.4.5.apk`.
 **Latest CI source:** `e9a4a131c459182afb7707707175fdeb0676cf0b` (Android run `47490306911` SUCCESS; 84 annotated tests and debug APK verification passed).
-**Current implementation batch:** read-only sedentary reminder query derived from HiWatch Pro key 3; source and decoder/policy tests are CI-verified. Initial run `47490077623` exposed a Kotlin test-fixture Int/Byte mismatch; repair commit above passed. The physical response remains unobserved; no setting write is implemented.
+**Current implementation batch:** read-only automatic heart-rate monitoring configuration query derived from HiWatch Pro key 8; source tests and Android workflow are pending. It reads configuration only; the physical response remains unobserved and no setting write or measurement is implemented. The previous sedentary read batch passed CI run `47490306911` (84 annotated tests).
 
 ## Current authoritative objective — 2026-12-05
 
