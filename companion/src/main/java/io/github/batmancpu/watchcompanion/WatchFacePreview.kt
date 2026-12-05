@@ -92,6 +92,6 @@ internal fun WatchFacePreview(bitmap: Bitmap?, crop: FaceCrop, width: Int, heigh
         Slider(value = crop.x, onValueChange = { onCrop(crop.copy(x = it)) }, valueRange = -1f..1f)
         Text("Vertical position")
         Slider(value = crop.y, onValueChange = { onCrop(crop.copy(y = it)) }, valueRange = -1f..1f)
-        OutlinedButton(onClick = { onCrop(FaceCrop()) }) { Text("Reset crop") }
+        GlassOutlineButton(onClick = { onCrop(FaceCrop()) }) { Text("Reset crop") }
     }
 }

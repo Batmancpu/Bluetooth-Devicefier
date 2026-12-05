@@ -446,27 +446,27 @@ class CompanionActivity : ComponentActivity() {
         Text("Only the observed T700 watch is selectable. Earbuds are ignored; no guessed commands or sensitive phone permissions are used.")
         Section("Connect") {
             Text(if (bluetoothOn()) "Phone Bluetooth: ON" else "Phone Bluetooth: OFF")
-            Button(onClick = { startScan() }) { Text("Scan for T700 Pro Max") }
+            GlassActionButton(onClick = { startScan() }) { Text("Scan for T700 Pro Max") }
             if (targets.isEmpty()) Text("No T700 results yet.")
             targets.forEach { target ->
                 HorizontalDivider()
                 Text(target.name + " · " + target.rssi + " dBm")
-                OutlinedButton(onClick = { withPermissions { client.connect(target) } }) {
+                GlassOutlineButton(onClick = { withPermissions { client.connect(target) } }) {
                     Text("Connect to this watch")
                 }
             }
             Text("State: " + watch.connection, fontWeight = FontWeight.SemiBold)
-            OutlinedButton(onClick = { client.disconnect() }) { Text("Disconnect") }
+            GlassOutlineButton(onClick = { client.disconnect() }) { Text("Disconnect") }
         }
         Section("Battery, firmware and clock") {
             Text("Battery: " + (watch.battery?.let { it.toString() + "%" } ?: "Not read"),
                 style = MaterialTheme.typography.titleLarge)
             Text("Discovered services: " + watch.serviceCount)
             watch.info.forEach { (label, value) -> Text(label + ": " + value) }
-            Button(enabled = connected, onClick = { withPermissions { client.refresh() } }) {
+            GlassActionButton(enabled = connected, onClick = { withPermissions { client.refresh() } }) {
                 Text("Refresh device readings")
             }
-            OutlinedButton(onClick = {
+            GlassOutlineButton(onClick = {
                 phoneClock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
             }) { Text("Read phone clock") }
             Text("Phone time: " + phoneClock)
@@ -480,7 +480,7 @@ class CompanionActivity : ComponentActivity() {
                 Switch(checked = watch.autoTimeSyncEnabled,
                     onCheckedChange = { client.setAutoTimeSyncEnabled(it) })
             }
-            Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.timeCommandSent &&
+            GlassActionButton(enabled = connected && watch.uartListening && !watch.timePending && !watch.timeCommandSent &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
                 onClick = { withPermissions { client.testSetWatchTime() } }) {
@@ -491,7 +491,7 @@ class CompanionActivity : ComponentActivity() {
         Section("Watch-origin Bluetooth events") {
             Text("Only the known battery and T700 notification channels are observed. No unrelated Bluetooth devices are read.")
             Text("Enable observation to receive watch events. Daily activity is under Health; read-only device settings are under Settings.")
-            Button(enabled = connected && !watch.listening,
+            GlassActionButton(enabled = connected && !watch.listening,
                 onClick = { withPermissions { client.observeWatchEvents() } }) {
                 Text("Enable temporary watch notifications")
             }
@@ -524,7 +524,7 @@ class CompanionActivity : ComponentActivity() {
         }
         Section("Daily activity · read only") {
             Text("Enable temporary watch observation in Watch before requesting the existing daily summary.")
-            Button(enabled = connected && watch.listening && watch.uartListening &&
+            GlassActionButton(enabled = connected && watch.listening && watch.uartListening &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.activityReadPending && !watch.activityReadAttempted,
@@ -571,7 +571,7 @@ class CompanionActivity : ComponentActivity() {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Reduce motion", fontWeight = FontWeight.SemiBold)
-                            Text("Use immediate navigation selection.", style = MaterialTheme.typography.bodySmall)
+                            Text("Reduce spring movement and press deformation.", style = MaterialTheme.typography.bodySmall)
                         }
                         Switch(checked = reducedMotion, onCheckedChange = { setPhoneReducedMotion(it) })
                     }
@@ -623,7 +623,7 @@ class CompanionActivity : ComponentActivity() {
         val connected = watch.connection == "Connected"
         Section("Read-only alarms") {
             Text("The original app supports reading the current alarm list. This app does not create, edit, enable, or delete alarms.")
-            Button(enabled = connected && watch.listening && watch.uartListening &&
+            GlassActionButton(enabled = connected && watch.listening && watch.uartListening &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.alarmReadPending && !watch.alarmReadAttempted,
@@ -638,7 +638,7 @@ class CompanionActivity : ComponentActivity() {
         }
         Section("Raise-to-wake · read only") {
             Text("Read the watch's current enabled state and schedule. This app will not toggle or change it.")
-            Button(enabled = connected && watch.listening && watch.uartListening &&
+            GlassActionButton(enabled = connected && watch.listening && watch.uartListening &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.wakeReadPending && !watch.wakeReadAttempted && !watch.activityReadPending &&
@@ -657,7 +657,7 @@ class CompanionActivity : ComponentActivity() {
         }
         Section("Do Not Disturb · read only") {
             Text("Read the watch's current DND state and schedule. This app will not toggle or change it.")
-            Button(enabled = connected && watch.listening && watch.uartListening &&
+            GlassActionButton(enabled = connected && watch.listening && watch.uartListening &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.disturbReadPending && !watch.disturbReadAttempted &&
@@ -677,7 +677,7 @@ class CompanionActivity : ComponentActivity() {
         }
         Section("Sedentary reminder · read only") {
             Text("Read the watch's existing reminder settings. This app will not enable, disable, or change them.")
-            Button(enabled = connected && watch.listening && watch.uartListening &&
+            GlassActionButton(enabled = connected && watch.listening && watch.uartListening &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.sedentaryReadPending && !watch.sedentaryReadAttempted &&
@@ -697,7 +697,7 @@ class CompanionActivity : ComponentActivity() {
         }
         Section("Automatic heart-rate monitoring · read only") {
             Text("Read the current monitoring configuration. This does not start a measurement or change the setting.")
-            Button(enabled = connected && watch.listening && watch.uartListening &&
+            GlassActionButton(enabled = connected && watch.listening && watch.uartListening &&
                 watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
                 watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
                 !watch.heartAutoReadPending && !watch.heartAutoReadAttempted &&
@@ -725,13 +725,13 @@ class CompanionActivity : ComponentActivity() {
             Text("Choose an original design or import a photo. All editing and export happen on this phone.")
             LocalWallpaperGallery(selectedName = localWallpaperName, available = !imageLoading, onSelect = ::selectLocalWallpaper)
             Text("The crop preview and PNG export are local. Watch upload is not enabled: the exact model font/template and this firmware's normal-transfer completion response are still unverified. No photo or watch-changing command is sent here.")
-            Button(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) {
+            GlassActionButton(enabled = !imageLoading, onClick = { chooseFace.launch("image/*") }) {
                 Text(if (imageLoading) "Loading…" else "Choose phone image")
             }
             Text(localWallpaperName ?: "No wallpaper selected", style = MaterialTheme.typography.titleMedium)
             WatchFacePreview(faceBitmap, faceCrop, faceWidth.toInt(), faceHeight.toInt()) { faceCrop = it }
             Text(faceSource?.let { "Loaded preview: " + it.width + " × " + it.height } ?: "Choose a photo to begin")
-            Button(enabled = faceBitmap != null && !imageLoading,
+            GlassActionButton(enabled = faceBitmap != null && !imageLoading,
                 onClick = { saveFace.launch("T700-offline-face-preview.png") }) {
                 Text("Export cropped PNG — local only")
             }
@@ -741,7 +741,7 @@ class CompanionActivity : ComponentActivity() {
                 "Watch-reported display: $faceWidth × $faceHeight pixels" +
                     (watch.dialInfo?.let { " · ${it.mainModel}/${it.watchModel} · algorithm ${it.algorithm}" } ?: "")
             } else "Confirmed on this T700: 240 × 286 pixels. A live read is also available.")
-            Button(enabled = connected && watch.uartListening && !watch.timePending && !watch.dialPending &&
+            GlassActionButton(enabled = connected && watch.uartListening && !watch.timePending && !watch.dialPending &&
                 watch.dialResult == "Not requested" && watch.info["Manufacturer"] == "LY716" &&
                 watch.info["Firmware"] == "V09708" && watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC",
                 onClick = { withPermissions { client.requestDisplayInfo() } }) {
@@ -765,11 +765,11 @@ class CompanionActivity : ComponentActivity() {
             Text("Start a check, perform the normal action, then finish. Only watch-origin packet counts are recorded; this does not decode message delivery.")
             if (activeExperiment == null) {
                 listOf("Watch screen/button action", "Watch fitness screen", "Incoming WhatsApp", "Incoming SMS", "Incoming phone call", "Watch-face image preview").forEach { label ->
-                    OutlinedButton(onClick = { startTest(label) }) { Text("Start: " + label) }
+                    GlassOutlineButton(onClick = { startTest(label) }) { Text("Start: " + label) }
                 }
             } else {
                 Text("ACTIVE: " + activeExperiment!!.label, fontWeight = FontWeight.Bold)
-                Button(onClick = { finishTest() }) { Text("Finish and record") }
+                GlassActionButton(onClick = { finishTest() }) { Text("Finish and record") }
             }
             Text("Completed checks: " + results.size)
             results.takeLast(8).forEach { Text(it.label + " · " + it.watchEvents + " watch-origin packets") }
@@ -780,7 +780,7 @@ class CompanionActivity : ComponentActivity() {
                 Text("Include raw watch bytes (PRIVATE)", Modifier.padding(top = 12.dp))
             }
             Text("Raw watch packets may contain private data. They are excluded by default; diagnostics remain on this device unless you copy or export them.")
-            Button(onClick = {
+            GlassActionButton(onClick = {
                 save.launch("T700-Companion-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip")
             }) { Text("Export diagnostic ZIP") }
         }

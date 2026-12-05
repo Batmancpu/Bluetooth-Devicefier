@@ -1,3 +1,7 @@
+## 2026-12-05 — Android-only UI batch 7
+Batch 6 commit 5b479916113e0b5be8b1c5ce5598bb45c2c27e32 passed Android workflow 47507148357. Batch 7 adds lightweight spring-driven navigation stretch, vector tab icons, press deformation for existing buttons and navigation rows, and honors the phone-only reduced-motion setting. Existing Material click/disabled semantics and device callbacks are unchanged. This is original compatible Compose presentation code, not the full brrMusic optical backdrop engine; full content-sampling/refraction remains pending due to dependency/API compatibility and physical rendering validation. No new device operations or dependencies. CI pending for batch 7; no hardware operations. Next: safety diff, validation and signed release preparation.
+
+
 ## 2026-12-05 — Android-only UI batch 6
 Batch 5 commit 6bd0fb8ba50abc7156c258274b7708f1150b5b62 passed exact-commit Android workflow 47506931820. Batch 6 adds six original procedural wallpaper presets and a phone-local gallery, uses the existing crop/export pipeline and separates display-information reads from editing. Imported photos still work; selected artwork stays in memory until exported. No new device operations, transfer, permissions or changes to FaceLab. Operation callbacks compared unchanged. CI pending; no signed release or hardware operations. Next: elastic phone UI refinement and final release checks.
 

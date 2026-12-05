@@ -152,3 +152,7 @@ Settings navigation, search, theme and reduced motion are phone-only. Persist ap
 
 ## 2026-12-05 — Local wallpaper gallery
 Original procedural presets are generated on demand at 480 × 572 and use the existing exact target crop/export pipeline. No watch transfer, new commands or external asset fetches.
+
+
+## 2026-12-05 — Elastic phone interactions
+Use original, dependency-free Compose spring and layer transforms with existing Material interaction semantics. Keep reduced-motion opt-out and never tie an animation to a BLE action.
