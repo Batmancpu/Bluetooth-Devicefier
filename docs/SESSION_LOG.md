@@ -282,3 +282,13 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Implementation:** adds a typed exact request, one manual tap per verified connection, exact identity and active observation gates, idle-operation serialization, GATT write-with-response tracking, five-second response wait, no retries, and diagnostic status without metrics. A valid response remains labeled candidate until compared with the watch. No settings change, persistent health data, cloud sync, OTA, firmware, FFFF/FF22, or unrelated Bluetooth path is involved.
 
 **Validation:** pure tests cover the exact request frame, all policy gates, and the response decoder. Initial commit `cc0f4d29c1c3b32913ada7c33c38746936d7707d` failed because its GitHub API base64 blob upload included truncation text in a long Kotlin source file. The repair commit `f32a9a43ad5ade8130e3a13d4ade985fe16ed10e` re-uploaded changed files as raw UTF-8 and passed Actions run `47482039754`, including `:companion:testDebugUnitTest`, APK build, signature/alignment/package/permission checks and artifact upload. There are 52 annotated JUnit test methods in source. CI artifact is debug-signed; no release was published. No BLE operation was performed by the agent.
+
+
+## 2026-12-05 — candidate read-only alarm list
+**Starting point:** handoff-only commit `df100510dce184cb0ec1b1b8be4aa053e2ef30dd`; last source `f32a9a43ad5ade8130e3a13d4ade985fe16ed10e` passed Actions run `47482039754`.
+
+**Evidence:** private HiWatch Pro 1.3.79 `SDKCmdMannager.getAlarms()` and `AlarmActivity.initViews()` call `SendData.getDeviceSetInfo(1)`, exact `CD00021801`, on the normal command queue. The reference receive dispatcher routes group `0x18` alarm list responses to a 5-byte record parser. Alarm editing uses separate code paths. No physical T700 alarm-list response has been captured.
+
+**Implementation:** add a manually initiated list-read only, exact identity/event-observation/idle gates, single attempt per connection, bounded 5-second response wait, strict frame-length validation and partial notification reassembly. Expose packed records only transiently in UI; do not save/export decoded values, and do not implement any alarm mutation controls. Repeat-byte interpretation remains raw/unknown. This is a candidate feature, not target-verified.
+
+**Validation:** six decoder tests and four policy tests added (62 annotated JUnit test methods total in source). `git diff --check` passes. Local Gradle is unavailable. Current batch Actions and physical request validation are pending. The agent sent no Bluetooth commands.

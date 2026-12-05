@@ -112,3 +112,9 @@ This file records durable choices. Add new decisions with date, status, rational
 
 ## Daily activity read request — 2026-12-05
 The group `0x15`/key `0x0D` request from HiWatch Pro 1.3.79 `getSportKeyDayGet(true)` is implemented only as a user-tapped, typed read-only operation. Require exact LY716/V09708/01/MI RC identity, a connected session, active user-enabled UART event observation, the known normal UART WRITE endpoint and an idle connection. Allow one attempt per connection, wait at most five seconds for the matching key `0x0C` summary, never retry automatically, and keep values only in memory. This narrow gate reflects that the response shape has been observed on the T700 but the request itself has not yet been physically tested. OTA, FFFF/FF22 and firmware operations remain excluded.
+
+
+### D-024: Alarm protocol work is read-only until target behavior is confirmed (2026-12-05)
+**Status:** Accepted. **Decision:** Implement only the exact APK-derived alarm-list query with a manual tap, exact watch identity and observation gates, one attempt per connection, bounded response parsing and transient state. Do not expose alarm create/edit/enable/disable/delete controls until both target support and every write's effect/acknowledgement are verified.
+**Rationale:** HiWatch Pro uses a distinct list-read command and parser, but the target T700 has not yet produced an alarm response.
+**Consequence:** Treat target alarm support and repeat-mask meaning as candidates pending owner testing; no guessed alarm writes are permitted.

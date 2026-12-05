@@ -255,6 +255,10 @@ class CompanionActivity : ComponentActivity() {
             .put("activity_summary_request_pending", state.activityReadPending)
             .put("activity_summary_request_result", state.activityReadResult)
             .put("activity_summary_values_included", false)
+            .put("alarm_list_request_attempted", state.alarmReadAttempted)
+            .put("alarm_list_request_pending", state.alarmReadPending)
+            .put("alarm_list_request_result", state.alarmReadResult)
+            .put("alarm_records_included", false)
             .put("bluetooth_address_included", false)
         val received = JSONArray()
         packets.forEach { p ->
@@ -445,6 +449,21 @@ class CompanionActivity : ComponentActivity() {
                 Text("Distance: ${String.format(Locale.getDefault(), "%.2f", summary.distanceMeters / 1000.0)} km")
                 Text("Calories: ${summary.calories} kcal")
                 Text("Compare these provisional values with the watch. They are held only for this connection and are not saved or included in diagnostics.")
+            }
+        }
+        Section("Read-only alarms") {
+            Text("The original app supports reading the current alarm list. This app does not create, edit, enable, or delete alarms.")
+            Button(enabled = connected && watch.listening && watch.uartListening &&
+                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
+                !watch.alarmReadPending && !watch.alarmReadAttempted,
+                onClick = { client.requestAlarmList() }) {
+                Text("Read alarms once")
+            }
+            Text(watch.alarmReadResult)
+            Text("One read per connection. No retry. The watch response and repeat-day mask are not yet physically verified.")
+            watch.alarmRecords?.forEachIndexed { index, alarm ->
+                Text("Slot ${index + 1}: ${String.format(Locale.ROOT, "%04d-%02d-%02d %02d:%02d", alarm.year, alarm.month, alarm.day, alarm.hour, alarm.minute)} · repeat code 0x${alarm.repeatMask.toString(16).padStart(2, '0')}")
             }
         }
     }
