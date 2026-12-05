@@ -14,7 +14,7 @@ Source commit `05f8b312ce08ccea257abe38dc04886f1b4b393f` adds a read-only DND sc
 
 The latest implementation batch adds a one-tap read-only sedentary reminder settings query from the reference APK's exact key-3 request. Source `e9a4a131c459182afb7707707175fdeb0676cf0b` passed Android run `47490306911` with 84 annotated tests, APK verification, and the `T700-Companion-v0.4.5-debug-APK` artifact. Initial run `47490077623` failed on a Kotlin test-fixture Int/Byte mismatch; the narrow conversion repair passed. The physical response comparison is pending. The interval unit and repeat mask remain uninterpreted; never expose the separate group 0x12/key 0x05 setting write.
 
-The active batch adds a read-only automatic heart-rate monitoring configuration query from the reference APK's key-8 path. It does not initiate a measurement. Tests/CI are pending; target response and frequency unit are unknown. Never implement the separate group 0x12/key 0x16 setting write without a distinct safety/evidence review.
+The latest batch adds a read-only automatic heart-rate monitoring configuration query from the reference APK's key-8 path. It does not initiate a measurement. Source `9e36a97f906370467d86feedff27ae529b8c2b08` passed Android run `47491006726` with 92 annotated tests, APK verification, and debug artifact `T700-Companion-v0.4.5-debug-APK` (ID `15919694862`). Target response and frequency unit remain unknown. Never implement the separate group 0x12/key 0x16 setting write without a distinct safety/evidence review.
 
 The debug artifact label repair is included in the release source: it derives and validates `versionName` from `companion/build.gradle.kts`; the latest debug artifact is `T700-Companion-v0.4.5-debug-APK`.
 

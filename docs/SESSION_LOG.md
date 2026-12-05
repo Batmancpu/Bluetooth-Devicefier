@@ -354,4 +354,4 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 
 **Change:** add a strict typed decoder, fragmentation handling, eight offline codec/policy tests, and an exact-identity-gated one-shot UI read. It requires user-enabled temporary UART observation, idle operation queue, normal UART write-with-response, write completion plus a valid response, five-second no-retry timeout, and clears transient values on disconnect. Diagnostics omit all setting values. It does not start a sensor measurement.
 
-**Validation at commit time:** Android workflow and tests pending. No watch command was sent by the agent; physical response remains unknown.
+**Validation:** source `9e36a97f906370467d86feedff27ae529b8c2b08` passed Android run `47491006726`: all 92 annotated JUnit methods, APK build, signature/alignment/package/permission checks and debug artifact upload succeeded. Artifact `T700-Companion-v0.4.5-debug-APK` (ID `15919694862`). No watch command was sent by the agent; physical response remains unknown.
