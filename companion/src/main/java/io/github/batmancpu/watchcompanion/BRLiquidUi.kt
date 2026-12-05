@@ -95,15 +95,18 @@ internal fun GlassPanel(modifier: Modifier = Modifier, content: @Composable () -
 }
 
 @Composable
-internal fun GlassTabBar(items: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
+internal fun GlassTabBar(items: List<String>, selectedIndex: Int, backdrop: PhoneBackdrop? = null, onSelect: (Int) -> Unit) {
     if (items.isEmpty()) return
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(40.dp)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
         BoxWithConstraints(
-            Modifier.fillMaxWidth().clip(shape).background(
-                Brush.verticalGradient(listOf(colors.surface, colors.surfaceVariant.copy(alpha = .96f)))
-            ).border(1.dp, colors.outline.copy(alpha = .45f), shape).padding(5.dp)
+            Modifier.fillMaxWidth().clip(shape).samplePhoneBackdrop(backdrop).background(
+                Brush.verticalGradient(listOf(
+                    colors.surface.copy(alpha = if (backdrop != null) .70f else 1f),
+                    colors.surfaceVariant.copy(alpha = if (backdrop != null) .56f else .96f)
+                ))
+            ).border(1.dp, Brush.verticalGradient(listOf(colors.outline.copy(alpha = .70f), colors.outline.copy(alpha = .24f))), shape).padding(5.dp)
         ) {
             val width = maxWidth / items.size
             val reduced = LocalPhoneReducedMotion.current

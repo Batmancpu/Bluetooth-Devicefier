@@ -156,3 +156,7 @@ Original procedural presets are generated on demand at 480 × 572 and use the ex
 
 ## 2026-12-05 — Elastic phone interactions
 Use original, dependency-free Compose spring and layer transforms with existing Material interaction semantics. Keep reduced-motion opt-out and never tie an animation to a BLE action.
+
+
+## 2026-12-05 — Compatible phone backdrop
+Use Compose local graphics layers and API 31+ blur with a phone-local opt-out and solid fallback. Do not upgrade the entire toolchain to port brrMusic or modify watch capabilities.

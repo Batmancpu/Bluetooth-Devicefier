@@ -72,6 +72,7 @@ class CompanionActivity : ComponentActivity() {
     private var phoneClock by mutableStateOf("Not checked yet")
     private var appearance by mutableStateOf(PhoneAppearance.SYSTEM)
     private var reducedMotion by mutableStateOf(false)
+    private var opticalGlass by mutableStateOf(true)
     private val appearancePrefs by lazy { getSharedPreferences("brrwatch_phone_appearance", MODE_PRIVATE) }
 
     private fun setPhoneAppearance(value: PhoneAppearance) {
@@ -82,6 +83,11 @@ class CompanionActivity : ComponentActivity() {
     private fun setPhoneReducedMotion(value: Boolean) {
         reducedMotion = value
         appearancePrefs.edit().putBoolean("reduced_motion", value).apply()
+    }
+
+    private fun setPhoneOpticalGlass(value: Boolean) {
+        opticalGlass = value
+        appearancePrefs.edit().putBoolean("optical_glass", value).apply()
     }
 
     private val permissions = registerForActivityResult(
@@ -142,6 +148,7 @@ class CompanionActivity : ComponentActivity() {
             it.name == appearancePrefs.getString("theme", null)
         } ?: PhoneAppearance.SYSTEM
         reducedMotion = appearancePrefs.getBoolean("reduced_motion", false)
+        opticalGlass = appearancePrefs.getBoolean("optical_glass", true)
         setContent { BRLiquidTheme(appearance, reducedMotion) { CompanionScreen() } }
     }
     private fun permissionList(): Array<String> =
@@ -381,17 +388,28 @@ class CompanionActivity : ComponentActivity() {
     @Composable private fun CompanionScreen() {
         var destination by rememberSaveable { mutableStateOf(CompanionDestination.WATCH) }
         val tabStates = rememberSaveableStateHolder()
+        val backdrop = rememberPhoneBackdrop(opticalGlass)
+        val colors = MaterialTheme.colorScheme
         Scaffold(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,
             bottomBar = {
                 GlassTabBar(
                     items = CompanionDestination.values().map { it.title },
                     selectedIndex = destination.ordinal,
+                    backdrop = backdrop,
                     onSelect = { destination = CompanionDestination.values()[it] }
                 )
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+            val pagePadding = if (backdrop == null) padding else PaddingValues(
+                start = padding.calculateStartPadding(layoutDirection),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(layoutDirection)
+            )
+            Column(Modifier.fillMaxSize()
+                .capturePhoneBackdrop(backdrop, colors.background, colors.primaryContainer)
+                .padding(pagePadding)) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -415,7 +433,7 @@ class CompanionActivity : ComponentActivity() {
                             CompanionDestination.CUSTOMIZE -> WallpaperTab()
                             CompanionDestination.SETTINGS -> SettingsTab()
                         }
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(12.dp + if (backdrop != null) padding.calculateBottomPadding() else 0.dp))
                     }
                 }
             }
@@ -566,6 +584,18 @@ class CompanionActivity : ComponentActivity() {
                         PhoneChoiceRow(option.title, appearance == option) { setPhoneAppearance(option) }
                     }
                     Text("These preferences affect the Android app only.", style = MaterialTheme.typography.bodySmall)
+                }
+                Section("Liquid Glass") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Live backdrop blur", fontWeight = FontWeight.SemiBold)
+                            Text(if (Build.VERSION.SDK_INT >= 31) "Sample and blur content behind the floating navigation bar. Turn off for a lightweight solid-glass fallback."
+                                else "Live blur needs Android 12 or later. Lightweight glass is used here.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(checked = opticalGlass && Build.VERSION.SDK_INT >= 31,
+                            enabled = Build.VERSION.SDK_INT >= 31, onCheckedChange = { setPhoneOpticalGlass(it) })
+                    }
                 }
                 Section("Motion") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
