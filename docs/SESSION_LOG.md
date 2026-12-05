@@ -313,4 +313,4 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 
 **Change:** one explicit, exact-identity-gated read-only query, transient schedule display and strict bounded decoder. It requires user-enabled UART observation and an idle connection, runs once per connection, requires both GATT write completion and a valid response, times out after five seconds, and never retries. No settings control or watch write is exposed.
 
-**Validation:** six decoder tests and four request-policy tests added; current JUnit count is 73. `git diff --check` passes. Local Gradle is unavailable. CI and physical T700 comparison are pending. The agent sent no Bluetooth commands.
+**Validation:** six decoder tests and four request-policy tests added; current JUnit count is 73. `git diff --check` passed. Local Gradle is unavailable. Source commit `0aafce9f9ddda8b2765f454f79be3f119df2c04f` passed Actions run `47485538781`: unit tests, APK build, signature/alignment/package/permission checks and artifact upload succeeded. The candidate still needs physical comparison; the agent sent no Bluetooth commands.

@@ -1,4 +1,4 @@
-# Feature parity — APK inventory and current implementation, 2026-12-04
+# Feature parity — APK inventory and current implementation, 2026-12-05
 APK class/manifest presence is not proof of active watch support. Except standard battery/device identity and owner-reported manual clock sync, target support and acknowledgement remain unverified. Automatic clock sync below is newly implemented behind explicit opt-in; its device behavior awaits testing.
 | Feature | APK evidence | Target / implementation / tests |
 |---|---|---|
@@ -9,7 +9,7 @@ APK class/manifest presence is not proof of active watch support. Except standar
 | Incoming call | getSetCallRemindValue | Call detection consent, target callback pending |
 | Contacts | SynContractsActivity, getSynContractValue | Target unknown; permission not requested |
 | Faces | WatchThemeHelper, two dial UI families, SendData dial methods | Interactive crop preview and PNG export implemented; physical screen 240×286, H22/LY726, config 0/algorithm 2 verified; upload remains blocked by missing target font/package and physical completion evidence |
-| Brightness/raise-to-wake | BrightScreenActivity.onResume uses `getSetInfoByKey(7)`; read response handled by `saveBrightScreen` | A one-tap read-only current-state query and strict decoder are implemented; CI pending. No toggle/write path. Physical target response and schedule comparison pending |
+| Brightness/raise-to-wake | BrightScreenActivity.onResume uses `getSetInfoByKey(7)`; read response handled by `saveBrightScreen` | One-tap read-only current-state query and strict decoder implemented; Actions run 47485538781 passed. No toggle/write path. Physical target response and schedule comparison pending |
 | DND/sedentary | DisturbSwitchActivity, LongsitWarnActivity | Candidate only; not implemented |
 | Alarms | AlarmActivity calls `getDeviceSetInfo(1)` for list reads; `getSetAlarmValue` writes alarm configuration | One-tap read-only list query and bounded decoder implemented; Actions run 47483383907 passed. Target response and repeat-mask semantics unverified. Create/edit/toggle/delete remain unavailable |
 | Steps / daily summary | `SendData.getSportKeyDayGet(true)`; `BaseReceiveData` group `0x15`, key `0x0C` | Exact one-tap read request and strict response decoder implemented with synthetic tests; target response shape observed during fitness-screen use, but the request/decoded values need one physical comparison; result is transient, no history sync |
@@ -21,7 +21,7 @@ APK class/manifest presence is not proof of active watch support. Except standar
 | Accounts, payments, social, cloud maps, voice chat | RegisterActivity, PayQrcodeActivity, SportMapActivity, SpeakUserListActivity | Excluded unless genuine owner-approved feature |
 | OTA/reset | multiple OTA screens and SDKs | Prohibited |
 
-Current status labels: connection/battery/device info have owner-supplied physical evidence; manual time sync is owner-reported physically working; automatic time sync is implemented with an offline-tested gate but its automatic path still needs physical validation; the crop editor and protocol parsers are offline-tested; daily steps/distance/calories decoding and the one-tap read-only request are CI-tested, but this app’s request and decoded values await physical comparison; the raise-to-wake current-state query is implemented with tests pending CI and target comparison; face upload, notifications/calls to watch, settings writes, other health sensors and health history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
+Current status labels: connection/battery/device info have owner-supplied physical evidence; manual time sync is owner-reported physically working; automatic time sync is implemented with an offline-tested gate but its automatic path still needs physical validation; the crop editor and protocol parsers are offline-tested; daily steps/distance/calories decoding and the one-tap read-only request are CI-tested, but this app’s request and decoded values await physical comparison; the raise-to-wake current-state query is CI-tested and awaits a target response/value comparison; face upload, notifications/calls to watch, settings writes, other health sensors and health history are not implemented. Physical preview-app interaction itself has not been attested in the latest diagnostic report.
 
 
 ### 2026-12-04 — physical time sync and offline face editor
