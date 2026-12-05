@@ -1,3 +1,7 @@
+## 2026-12-05 — v0.4.7 release lint repair
+Release candidate 3014b382e69ef9186b5f64d04ea3be5efb68af13 passed debug workflow 47511412330, but signed workflow 47511412329 correctly blocked publication: Android lint reported two SuspiciousIndentation errors after moving titles into the floating header. This commit adjusts whitespace only in affected Health, Customize and Settings statements; no semantic change. Re-trigger the strict release workflow with the same unpublished versionCode 12 and v0.4.7. Do not claim publication until the exact replacement commit passes signing and release verification.
+
+
 ## 2026-12-05 — v0.4.7 release candidate
 Guarded startup/observation commit 7e8f214e0144ade47e085d3a5efffbf8e1e311a3 passed exact debug workflow 47510751275; UI continuation 8e7e8a4107dd8a744319ba4b2318dcf0f37cfcf1 passed exact debug workflow 47511202817. Increment versionCode 11 -> 12, v0.4.6 -> v0.4.7, and publish through the existing permanent signing workflow. Final signed workflow and assets not yet verified. New authorization is limited to foreground connection/clock sync; no unverified automatic reads, new command encoding, notification/call transmission, firmware or face uploads. Physical behavior remains unverified. Next: exact release verification and evidence-first follow-up.
 
