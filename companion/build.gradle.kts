@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.batmancpu.watchcompanion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.4.6"
+        versionCode = 12
+        versionName = "0.4.7"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

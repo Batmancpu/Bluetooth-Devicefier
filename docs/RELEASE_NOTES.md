@@ -1,11 +1,11 @@
-# T700 Companion / brrWatch v0.4.6 — Android-only visual milestone
+# T700 Companion / brrWatch v0.4.7
 
-This update changes the Android companion presentation only. It introduces the BR Liquid theme, spring-driven floating navigation, four destinations (Watch, Health, Customize, Settings), a reusable T700 Pro Max illustration, battery and activity cards, searchable settings, persistent phone appearance and reduced-motion preferences, and six original offline wallpaper presets with the existing crop/PNG export path.
+- Foreground automatic discovery on a fresh app launch. On first use, connect only after the bounded scan identifies a single exact-name candidate. Later launches reconnect immediately to the locally recognized watch when found; no automatic fallback to another device, no background retries.
+- Existing automatic time sync defaults on for new preferences. Previous explicit opt-outs are honored. Standard device and battery reads, exact identity verification, one-shot clock write and acknowledgement gates are unchanged.
+- Repair event observation when the clock sync has already subscribed to the known UART channel. This can unblock existing read-only queries after explicitly enabling observation; actual V09708 behavior still needs physical verification.
+- Continue brrMusic's Android UI behavior contract: floating glass header/back/report controls, icon settings rows, saved per-subpage scroll state, glass switches, segmented phone theme selector, crop readouts and refined glass rims. Exact brrMusic visual parity is still incomplete.
+- Add Media playback settings guidance and a shortcut to Android Bluetooth settings. No automatic audio routing or Bluetooth profile changes.
 
-Android 12+ can sample and blur the phone navigation backdrop. Android 13+ adds bounded lens distortion with blur fallback. The appearance screen has an opt-out; older devices use lightweight glass. Exact visual parity with brrMusic, photo-matched watch geometry and physical ColorOS rendering/performance verification remain pending.
+No new device command encoding, setting-write capability, notification/call transmission, firmware changes, face uploads or permissions. Existing user-directed read-only candidates remain physically unverified. Synthetic notification/call transmission awaits target-compatible evidence. No real phone messages or calls are captured. Existing signing identity and package are preserved; update through Obtainium.
 
-**Watch safety:** No new BLE commands, settings writes, subscriptions, permissions, firmware operations, watch-side UI or watch-face transfer. The BLE client, protocol codecs, safety gates and crop/export engine are byte-identical to the pre-overhaul baseline. Existing intentional operations retain their previous gates. Candidate health and settings data are not represented as verified measurements. Wallpaper selection and export are phone-local; watch upload remains disabled.
-
-The release includes previously CI-tested sedentary reminder and automatic heart monitoring configuration read-only queries already present before the UI overhaul. These queries remain physically unverified and do not change device settings or start measurements. No other device capability was added in the UI work.
-
-The existing application ID and permanent signing identity are retained. Obtainium can install this as an in-place update over the original signed release. No ads, analytics, Internet or sensitive phone permissions were added. This is an Android UI milestone, not a complete physical-device acceptance report.
+Actual physical watch behavior, Android rendering and performance have not been tested by the agent.
