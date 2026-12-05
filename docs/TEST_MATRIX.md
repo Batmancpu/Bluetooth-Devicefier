@@ -1,6 +1,6 @@
 # Test matrix — 2026-12-05
 ## Current checkpoint
-Latest verified implementation commit is `6fac42b1d7e415a4d98f44c6ca4baf154a64a2ea`; Actions run `47390241772` passed 43 annotated JUnit tests, APK build, signature/alignment/package checks and artifact upload. The current batch adds the exact APK-derived one-tap read request and policy tests; matching CI is pending. The target response shape was observed, but the request and decoded value comparison have not been physically tested.
+Latest verified source commit is `f32a9a43ad5ade8130e3a13d4ade985fe16ed10e`; Actions run `47482039754` succeeded, including `:companion:testDebugUnitTest`, APK assembly, signature, alignment, package/permission checks and artifact upload. The current source has 52 annotated JUnit test methods. The daily-summary request is one-tap and read-only; the response shape was observed, but this app’s request and decoded-value comparison have not been physically tested. The uploaded APK is debug-signed and is not a release build.
 
 Latest compiled source c6c6edf723def697babac508687bb869511475b1: GitHub Actions run 47297634054 SUCCESS, debug unit test task (17 annotated tests in source), APK assembly, signature and alignment checks, metadata and artifact upload passed. Artifact 15821739063, debug only. Archive digest d2a160b10126a284e32881e88f591327e1d6dbaf7bb33296fe35f2a0152d728d (ZIP, not APK digest).
 Release foundation source ef1522b8038c3920b7a0a8bddec76151f51da884: run 47296712015 SUCCESS for release tests/lint/unsigned assembly, publish skipped. Earlier run 47296338473 failed lint and was repaired. Latest runtime source still requires release-mode validation.
@@ -15,7 +15,7 @@ Release foundation source ef1522b8038c3920b7a0a8bddec76151f51da884: run 47296712
 | Automatic time-sync gate | Pure tests for preference, exact identity, connection, idle state and one attempt per connection; Actions pending | Automatic sync not physically tested; manual sync is owner-reported successful |
 | T700 display profile parser | Physical split response fixture: 240×286, H22/LY726, config 0, algorithm 2 | User-provided response; offline unit test |
 | Crop target dimensions | Exact physical 240×286 fallback plus live query dimensions | Offline test; actual photo UI interaction pending |
-| Daily activity summary | Exact request vector, seven request-policy cases, six synthetic response decoder cases; CI pending | Target response shape observed during fitness-screen use; request and decoded values need physical comparison. One manual request per connection, transient result, no history sync |
+| Daily activity summary | Exact request vector, seven request-policy cases, six synthetic response decoder cases; Actions run 47482039754 passed | Target response shape observed during fitness-screen use; request and decoded values need physical comparison. One manual request per connection, transient result, no history sync |
 | Watch/Wallpaper/Diagnostics navigation and header report copy | Debug Actions run 47356949220 passed; no Compose UI harness | OPPO screen-size, bottom-nav, rotation and picker-return checks pending |
 | GATT read/write/descriptor lifecycle | Compiles; no integration simulator yet | Pending |
 | Notifications, calls, health, watch-face transfer | Not implemented | Pending |
