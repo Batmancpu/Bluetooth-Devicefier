@@ -17,6 +17,7 @@ Release foundation source ef1522b8038c3920b7a0a8bddec76151f51da884: run 47296712
 | Crop target dimensions | Exact physical 240×286 fallback plus live query dimensions | Offline test; actual photo UI interaction pending |
 | Daily activity summary | Exact request vector, seven request-policy cases, six synthetic response decoder cases; Actions run 47482039754 passed | Target response shape observed during fitness-screen use; request and decoded values need physical comparison. One manual request per connection, transient result, no history sync |
 | Alarm-list read | Exact APK request vector, bounded 5-byte-record decoder, impossible-date and leap-year coverage, 4 policy tests and 7 decoder tests; Actions run 47483802619 passed | No target alarm-list request/response observed. One explicit read per connection; create/edit/delete unavailable; repeat mask semantics pending |
+| Raise-to-wake settings read | Exact APK request `CD00051A01070000`, strict five-byte settings decoder, fragment reassembly, 4 policy tests and 6 codec tests; current CI pending | No key-7 response observed from T700; compare enabled state and schedule against watch. Read-only, no toggle/write |
 | Watch/Wallpaper/Diagnostics navigation and header report copy | Debug Actions run 47356949220 passed; no Compose UI harness | OPPO screen-size, bottom-nav, rotation and picker-return checks pending |
 | GATT read/write/descriptor lifecycle | Compiles; no integration simulator yet | Pending |
 | Notifications, calls, health, watch-face transfer | Not implemented | Pending |

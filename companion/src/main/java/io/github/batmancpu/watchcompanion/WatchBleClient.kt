@@ -59,7 +59,11 @@ internal data class WatchState(
     val alarmReadPending: Boolean = false,
     val alarmReadAttempted: Boolean = false,
     val alarmReadResult: String = "Not requested",
-    val alarmRecords: List<FitProAlarmCodec.AlarmRecord>? = null
+    val alarmRecords: List<FitProAlarmCodec.AlarmRecord>? = null,
+    val wakeReadPending: Boolean = false,
+    val wakeReadAttempted: Boolean = false,
+    val wakeReadResult: String = "Not requested",
+    val wakeSchedule: FitProWakeSettingCodec.Schedule? = null
 )
 
 /**
@@ -121,6 +125,13 @@ internal class WatchBleClient(
         var records: List<FitProAlarmCodec.AlarmRecord>? = null
     )
     private var alarmReadAttempt: AlarmReadAttempt? = null
+    private data class WakeReadAttempt(
+        val characteristic: BluetoothGattCharacteristic,
+        var responseBytes: ByteArray = byteArrayOf(),
+        var writeConfirmed: Boolean = false,
+        var schedule: FitProWakeSettingCodec.Schedule? = null
+    )
+    private var wakeReadAttempt: WakeReadAttempt? = null
 
     fun snapshot(): WatchState = state
     fun events(): List<WatchEvent> = observed.toList()
@@ -361,6 +372,17 @@ internal class WatchBleClient(
                     }
                     return@post
                 }
+                val wake = wakeReadAttempt
+                if (wake != null) {
+                    if (gatt !== g || wake.characteristic !== ch) return@post
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        finishWakeRead("GATT write failed; raise-to-wake state was not confirmed.")
+                    } else {
+                        wake.writeConfirmed = true
+                        completeWakeRead(wake)
+                    }
+                    return@post
+                }
                 val attempt = timeAttempt ?: return@post
                 if (gatt !== g || attempt.characteristic !== ch) return@post
                 if (status != BluetoothGatt.GATT_SUCCESS) {
@@ -397,7 +419,7 @@ internal class WatchBleClient(
             log("Wait for service discovery.")
             return
         }
-        if (dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+        if (dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || wakeReadAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Bluetooth operation in progress; retry shortly.")
             return
         }
@@ -490,7 +512,7 @@ internal class WatchBleClient(
             log("Watch event observation is already active. Disconnect to stop.")
             return
         }
-        if (dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
+        if (dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || wakeReadAttempt != null || activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Bluetooth operation in progress; retry shortly.")
             return
         }
@@ -534,7 +556,7 @@ internal class WatchBleClient(
             alreadyAttempted = autoTimeSyncAttempted,
             connected = state.connection == "Connected",
             exactWatchIdentity = hasExactWatchIdentity(),
-            operationIdle = dialAttempt == null && timeAttempt == null && activitySummaryAttempt == null && alarmReadAttempt == null && activeRead == null &&
+            operationIdle = dialAttempt == null && timeAttempt == null && activitySummaryAttempt == null && alarmReadAttempt == null && wakeReadAttempt == null && activeRead == null &&
                 reads.isEmpty() && activeSubscription == null && subscriptions.isEmpty()
         )
         if (!ready) return
@@ -627,7 +649,7 @@ internal class WatchBleClient(
     /** One explicit normal time-setting action; no retries or implicit pairing. */
     fun testSetWatchTime() {
         if (state.connection != "Connected" || !state.uartListening || state.timeCommandSent ||
-            state.timePending || !hasExactWatchIdentity() || dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null ||
+            state.timePending || !hasExactWatchIdentity() || dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || wakeReadAttempt != null ||
             activeRead != null || reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Time sync blocked: exact device identity, UART acknowledgement channel and idle connection required.")
             return
@@ -639,7 +661,7 @@ internal class WatchBleClient(
     private fun sendWatchTime(automatic: Boolean) {
         val g = gatt ?: return
         if (state.connection != "Connected" || !state.uartListening || state.timeCommandSent || state.timePending ||
-            !hasExactWatchIdentity() || dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || activeRead != null ||
+            !hasExactWatchIdentity() || dialAttempt != null || timeAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || wakeReadAttempt != null || activeRead != null ||
             reads.isNotEmpty() || activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Time sync blocked because the verified watch is busy or its ACK channel is unavailable.")
             return
@@ -695,7 +717,7 @@ internal class WatchBleClient(
         if (state.connection != "Connected" || !state.uartListening || state.dialResult != "Not requested" ||
             state.info["Manufacturer"] != "LY716" || state.info["Firmware"] != "V09708" ||
             state.info["Hardware"] != "01" || state.info["Model"] != "MI RC" ||
-            timeAttempt != null || dialAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || activeRead != null || reads.isNotEmpty() ||
+            timeAttempt != null || dialAttempt != null || activitySummaryAttempt != null || alarmReadAttempt != null || wakeReadAttempt != null || activeRead != null || reads.isNotEmpty() ||
             activeSubscription != null || subscriptions.isNotEmpty()) {
             log("Display query blocked: exact identity, UART observation and idle connection required.")
             return
@@ -731,7 +753,7 @@ internal class WatchBleClient(
     fun requestDailyActivitySummary() {
         val g = gatt ?: run { log("Connect to the watch first."); return }
         val idle = dialAttempt == null && timeAttempt == null && activitySummaryAttempt == null &&
-            alarmReadAttempt == null &&
+            alarmReadAttempt == null && wakeReadAttempt == null &&
             activeRead == null && reads.isEmpty() && activeSubscription == null && subscriptions.isEmpty()
         if (!FitProDailySummaryRequestPolicy.shouldStart(
                 connected = state.connection == "Connected",
@@ -811,7 +833,7 @@ internal class WatchBleClient(
     fun requestAlarmList() {
         val g = gatt ?: run { log("Connect to the watch first."); return }
         val idle = dialAttempt == null && timeAttempt == null && activitySummaryAttempt == null &&
-            alarmReadAttempt == null && activeRead == null && reads.isEmpty() &&
+            alarmReadAttempt == null && wakeReadAttempt == null && activeRead == null && reads.isEmpty() &&
             activeSubscription == null && subscriptions.isEmpty()
         if (!FitProAlarmRequestPolicy.shouldStart(
                 connected = state.connection == "Connected",
@@ -892,6 +914,85 @@ internal class WatchBleClient(
         log(result)
     }
 
+    /** One explicit read-only raise-to-wake schedule query; no setting write is exposed. */
+    fun requestWakeSchedule() {
+        val g = gatt ?: run { log("Connect to the watch first."); return }
+        val idle = dialAttempt == null && timeAttempt == null && activitySummaryAttempt == null &&
+            alarmReadAttempt == null && wakeReadAttempt == null && activeRead == null && reads.isEmpty() &&
+            activeSubscription == null && subscriptions.isEmpty()
+        if (!FitProWakeSettingRequestPolicy.shouldStart(
+                connected = state.connection == "Connected",
+                exactWatchIdentity = hasExactWatchIdentity(),
+                eventCaptureEnabled = state.listening,
+                uartSubscribed = state.uartListening,
+                alreadySent = state.wakeReadAttempted,
+                operationIdle = idle
+            )) {
+            log("Raise-to-wake read blocked: verify the watch, enable temporary observation, and wait for the connection to be idle.")
+            return
+        }
+        val ch = characteristic(ProtocolSafety.VENDOR_UART_SERVICE, ProtocolSafety.VENDOR_UART_WRITE)
+        if (ch == null || !ProtocolSafety.isKnownWriteEndpoint(ch.service.uuid.toString(), ch.uuid.toString()) ||
+            ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE == 0) {
+            log("Raise-to-wake read blocked: verified normal UART write-with-response endpoint unavailable.")
+            return
+        }
+        val attempt = WakeReadAttempt(ch)
+        wakeReadAttempt = attempt
+        publish(state.copy(
+            wakeReadPending = true,
+            wakeReadAttempted = true,
+            wakeReadResult = "Waiting for the read-only raise-to-wake response",
+            wakeSchedule = null
+        ))
+        log("Sending one user-requested read of raise-to-wake state. No setting will be changed.")
+        try {
+            val request = FitProWakeSettingCodec.request()
+            val started = if (Build.VERSION.SDK_INT >= 33) {
+                g.writeCharacteristic(ch, request, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
+                    BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                @Suppress("DEPRECATION")
+                ch.value = request
+                @Suppress("DEPRECATION")
+                g.writeCharacteristic(ch)
+            }
+            if (!started) {
+                finishWakeRead("GATT did not start the read. Reconnect before another attempt.")
+                return
+            }
+            scheduleTimeout {
+                if (wakeReadAttempt === attempt) {
+                    if (attempt.writeConfirmed) {
+                        finishWakeRead("No valid raise-to-wake response within 5 seconds; no retry was sent.")
+                    } else {
+                        finishWakeRead("GATT write timed out; reconnect before retrying.")
+                        disconnect()
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            finishWakeRead("Raise-to-wake read failed; reconnect before another attempt.")
+            disconnect()
+        }
+    }
+
+    private fun completeWakeRead(attempt: WakeReadAttempt) {
+        val schedule = attempt.schedule ?: return
+        if (!attempt.writeConfirmed) return
+        publish(state.copy(wakeSchedule = schedule))
+        finishWakeRead("Watch returned a raise-to-wake schedule. Compare it with the setting on the watch.")
+    }
+
+    private fun finishWakeRead(result: String) {
+        clearTimeout()
+        wakeReadAttempt = null
+        publish(state.copy(wakeReadPending = false, wakeReadResult = result))
+        log(result)
+    }
+
     private fun completeDial(attempt: DialAttempt) {
         val info = attempt.info ?: return
         if (!attempt.writeConfirmed) return
@@ -965,6 +1066,26 @@ internal class WatchBleClient(
                     }
                 }
             }
+            val wakeAttempt = wakeReadAttempt
+            if (wakeAttempt != null && wakeAttempt.schedule == null) {
+                val frame = FitProWakeSettingCodec.append(wakeAttempt.responseBytes, value)
+                if (frame != null) {
+                    wakeAttempt.responseBytes = frame
+                    wakeAttempt.schedule = FitProWakeSettingCodec.parse(frame)
+                    completeWakeRead(wakeAttempt)
+                } else if (value.isNotEmpty() && value[0] == 0xcd.toByte()) {
+                    wakeAttempt.responseBytes = value.copyOf()
+                } else if (wakeAttempt.responseBytes.isNotEmpty()) {
+                    val combined = FitProWakeSettingCodec.append(wakeAttempt.responseBytes, value)
+                    if (combined != null) {
+                        wakeAttempt.responseBytes = combined
+                        wakeAttempt.schedule = FitProWakeSettingCodec.parse(combined)
+                        completeWakeRead(wakeAttempt)
+                    } else {
+                        wakeAttempt.responseBytes = byteArrayOf()
+                    }
+                }
+            }
         }
         // Auto sync subscribes only for its response. It never adds raw events to
         // diagnostics unless the user separately enabled event capture.
@@ -1006,6 +1127,7 @@ internal class WatchBleClient(
         if (dialAttempt != null) finishDial("Disconnected; display information unavailable")
         if (activitySummaryAttempt != null) finishActivityRead("Disconnected before activity response was received.")
         if (alarmReadAttempt != null) finishAlarmRead("Disconnected before alarm-list response was received.")
+        if (wakeReadAttempt != null) finishWakeRead("Disconnected before raise-to-wake response was received.")
         if (timeAttempt != null) finishTime("Disconnected; watch acceptance unknown.")
         serial++
         clearTimeout()

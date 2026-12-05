@@ -259,6 +259,10 @@ class CompanionActivity : ComponentActivity() {
             .put("alarm_list_request_pending", state.alarmReadPending)
             .put("alarm_list_request_result", state.alarmReadResult)
             .put("alarm_records_included", false)
+            .put("raise_to_wake_read_attempted", state.wakeReadAttempted)
+            .put("raise_to_wake_read_pending", state.wakeReadPending)
+            .put("raise_to_wake_read_result", state.wakeReadResult)
+            .put("raise_to_wake_values_included", false)
             .put("bluetooth_address_included", false)
         val received = JSONArray()
         packets.forEach { p ->
@@ -464,6 +468,25 @@ class CompanionActivity : ComponentActivity() {
             Text("One read per connection. No retry. The watch response and repeat-day mask are not yet physically verified.")
             watch.alarmRecords?.forEachIndexed { index, alarm ->
                 Text("Slot ${index + 1}: ${String.format(Locale.ROOT, "%04d-%02d-%02d %02d:%02d", alarm.year, alarm.month, alarm.day, alarm.hour, alarm.minute)} · repeat code 0x${alarm.repeatMask.toString(16).padStart(2, '0')}")
+            }
+        }
+        Section("Raise-to-wake · read only") {
+            Text("Read the watch's current enabled state and schedule. This app will not toggle or change it.")
+            Button(enabled = connected && watch.listening && watch.uartListening &&
+                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
+                !watch.wakeReadPending && !watch.wakeReadAttempted && !watch.activityReadPending &&
+                !watch.alarmReadPending && !watch.timePending && !watch.dialPending,
+                onClick = { client.requestWakeSchedule() }) {
+                Text("Read raise-to-wake once")
+            }
+            Text(watch.wakeReadResult)
+            Text("One read per connection; no retry. Target behavior must be compared with the watch.")
+            watch.wakeSchedule?.let { schedule ->
+                val start = String.format(Locale.ROOT, "%02d:%02d", schedule.startMinute / 60, schedule.startMinute % 60)
+                val end = String.format(Locale.ROOT, "%02d:%02d", schedule.endMinute / 60, schedule.endMinute % 60)
+                Text("Raise-to-wake: ${if (schedule.enabled) "On" else "Off"} · $start–$end")
+                Text("Held only in memory for this connection; values are omitted from diagnostics.")
             }
         }
     }

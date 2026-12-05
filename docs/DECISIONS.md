@@ -118,3 +118,8 @@ The group `0x15`/key `0x0D` request from HiWatch Pro 1.3.79 `getSportKeyDayGet(t
 **Status:** Accepted. **Decision:** Implement only the exact APK-derived alarm-list query with a manual tap, exact watch identity and observation gates, one attempt per connection, bounded response parsing and transient state. Do not expose alarm create/edit/enable/disable/delete controls until both target support and every write's effect/acknowledgement are verified.
 **Rationale:** HiWatch Pro uses a distinct list-read command and parser, but the target T700 has not yet produced an alarm response.
 **Consequence:** Treat target alarm support and repeat-mask meaning as candidates pending owner testing; no guessed alarm writes are permitted.
+
+### D-025: Keep raise-to-wake read separate from setting writes (2026-12-05)
+**Status:** Accepted. **Decision:** Add only the original app's explicit current-state query for key 7. Require exact identity, user-enabled UART observation and an idle connection; allow one read per connection and retain results transiently. Do not expose enable/disable or schedule writes until their exact effects and acknowledgement are target-verified and separately tested.
+**Rationale:** The APK distinguishes `getSetInfoByKey(7)` from the state-changing `getBrightScreenValue()` command. No key-7 response has been captured on this T700.
+**Consequence:** CI-tested parsing is not physical compatibility. The user must compare the report with the watch before this can be described as supported.

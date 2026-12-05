@@ -306,3 +306,11 @@ Source 42b28c1fa21d25b1b0c38d0e7fd336116cb7f824; debug run 47305100695 and signe
 **Change:** increase version to v0.4.3/code 8 and prepare release notes for CI-tested read-only daily summary/alarm-list requests. Notes state that physical alarm response/value comparison remains pending, repeat-code semantics are raw, alarm changes are unavailable, and wallpaper transfer is not implemented. No permissions, watch writes or signing identity changes.
 
 **Validation:** commit `26ede901298da229567842db6013d9694ad33942` passed debug Actions run `47484282793` and signed release run `47484282800`. The release build passed tests, lint, APK assembly, signing, alignment, package/version and permission verification. The pinned permanent certificate SHA-256 `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153` was verified; non-draft/non-prerelease v0.4.3 published at https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.3. Asset: `T700-Companion-v0.4.3.apk`, 6,551,862 bytes; SHA-256 `5570aeec6cd4c95a6adc145772c58d1d41f21a216048c6f1917bc2aa3468aa2f`, independently confirmed against the published checksum file. Version code 8. No watch command was sent.
+## 2026-12-05 — read-only raise-to-wake settings query
+**Starting point:** v0.4.3 release source `26ede901298da229567842db6013d9694ad33942`; Actions runs `47484282793` and `47484282800` passed.
+
+**Evidence:** the private HiWatch Pro APK's `BrightScreenActivity.onResume()` reads key 7 using `getSetInfoByKey(7)`, whose exact request is `CD00051A01070000`. Group 0x1A/key 7 is parsed as enabled byte plus start/end minutes (BE u16). The write path is separate and is not added.
+
+**Change:** one explicit, exact-identity-gated read-only query, transient schedule display and strict bounded decoder. It requires user-enabled UART observation and an idle connection, runs once per connection, requires both GATT write completion and a valid response, times out after five seconds, and never retries. No settings control or watch write is exposed.
+
+**Validation:** six decoder tests and four request-policy tests added; current JUnit count is 73. `git diff --check` passes. Local Gradle is unavailable. CI and physical T700 comparison are pending. The agent sent no Bluetooth commands.

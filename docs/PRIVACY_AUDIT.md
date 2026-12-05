@@ -28,3 +28,6 @@ When the user enables the existing temporary watch-event observation, a strict d
 
 ## 2026-12-05 — transient alarm-list candidate
 The new alarm feature sends one explicit, target-identity-gated list-read packet only after the user has enabled UART event observation. It does not create, edit, enable, disable, or delete alarms. Decoded records remain in memory until disconnect and are excluded from diagnostic reports and application logs; report fields expose only attempted/pending/result status and `alarm_records_included: false`. As with other watch events, a separately enabled raw-event export can include the notification bytes, so raw export remains opt-in. No additional permission, storage, network, service, or SDK is added.
+
+## 2026-12-05 — transient raise-to-wake setting read
+The new raise-to-wake feature is a user-tapped setting query with exact device/connection/observation gates. Its decoded enabled/schedule values remain only in connection memory and are excluded from diagnostics and logs. It does not alter the watch setting and adds no permission, storage, network, background service, or SDK.
