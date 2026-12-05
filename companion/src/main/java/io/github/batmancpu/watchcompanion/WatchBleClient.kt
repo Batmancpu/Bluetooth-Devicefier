@@ -90,13 +90,17 @@ internal class WatchBleClient(
     private val onLog: (String) -> Unit
 ) {
     private val preferences = context.getSharedPreferences("companion_preferences", Context.MODE_PRIVATE)
-    private var autoTimeSyncEnabled = preferences.getBoolean("auto_time_sync", false)
+    private var autoTimeSyncEnabled = preferences.getBoolean("auto_time_sync", true)
     private val handler = Handler(Looper.getMainLooper())
     private val adapter: BluetoothAdapter?
         get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     private var scanner: BluetoothLeScanner? = null
     private var scanCallback: ScanCallback? = null
     private var scanGeneration = 0
+    private var autoConnectScan = false
+    // Stored only in private app preferences after exact identity verification; never exported.
+    private var recognizedAddress = preferences.getString("recognized_watch_address", null)
+    private var currentTargetAddress: String? = null
     private val targets = linkedMapOf<String, WatchTarget>()
     private var gatt: BluetoothGatt? = null
     private var serial = 0
@@ -183,6 +187,9 @@ internal class WatchBleClient(
                     result.device, name, result.rssi, (previous?.sightings ?: 0) + 1
                 )
                 onTargets(targets.values.sortedByDescending { it.rssi })
+                if (autoConnectScan && recognizedAddress == address && gatt == null) {
+                    targets[address]?.let { connect(it) }
+                }
             }
         }
         override fun onScanFailed(errorCode: Int) {
@@ -194,7 +201,11 @@ internal class WatchBleClient(
         }
     }
 
-    fun scan() {
+    fun scan(autoConnect: Boolean = false) {
+        if (gatt != null) {
+            log("A watch connection already exists. Disconnect before scanning again.")
+            return
+        }
         if (scanner != null) {
             log("A scan is already in progress; wait for results.")
             return
@@ -208,6 +219,7 @@ internal class WatchBleClient(
         try {
             val s = adapter?.bluetoothLeScanner ?: error("No Bluetooth LE scanner")
             scanner = s
+            autoConnectScan = autoConnect
             val generation = ++scanGeneration
             val cb = makeScanCallback(generation)
             scanCallback = cb
@@ -219,7 +231,17 @@ internal class WatchBleClient(
                 cb
             )
             log("Scanning for T700 nearby (12 seconds).")
-            handler.postDelayed({ if (WatchConnectionSafety.currentScan(scanner === s, scanGeneration, generation)) stopScan() }, 12_000)
+            handler.postDelayed({
+                if (!WatchConnectionSafety.currentScan(scanner === s, scanGeneration, generation)) return@postDelayed
+                val selected = if (autoConnectScan && gatt == null)
+                    WatchConnectionSafety.autoTarget(recognizedAddress, targets.keys) else null
+                val target = selected?.let { targets[it] }
+                val automatic = autoConnectScan
+                stopScan()
+                if (target != null) connect(target)
+                else if (automatic && targets.isNotEmpty()) log("Automatic connection paused: select your watch manually.")
+                else if (automatic) log("No recognized watch found. Scan again when it is nearby.")
+            }, 12_000)
         } catch (e: Exception) {
             stopScan()
             log("Scan error: " + e.javaClass.simpleName)
@@ -228,6 +250,7 @@ internal class WatchBleClient(
 
     fun stopScan() {
         ++scanGeneration
+        autoConnectScan = false
         val oldScanner = scanner
         val oldCallback = scanCallback
         scanner = null
@@ -250,6 +273,7 @@ internal class WatchBleClient(
         }
         stopScan()
         disconnect()
+        currentTargetAddress = target.device.address
         val thisSerial = serial
         autoTimeSyncAttempted = false
         autoTimeSubscriptionQueued = false
@@ -500,6 +524,12 @@ internal class WatchBleClient(
         val op = if (reads.isEmpty()) null else reads.removeFirst()
         if (op == null) {
             log("Standard watch information refreshed.")
+            if (hasExactWatchIdentity()) {
+                currentTargetAddress?.let { address ->
+                    recognizedAddress = address
+                    preferences.edit().putString("recognized_watch_address", address).apply()
+                }
+            }
             maybeAutoTimeSync()
             return
         }
@@ -565,6 +595,12 @@ internal class WatchBleClient(
             log("Bluetooth operation in progress; retry shortly.")
             return
         }
+        // Clock sync may already have configured the same UART notify CCCD.
+        // The explicit observation action can reuse it without another descriptor write.
+        if (state.uartListening) {
+            publish(state.copy(listening = true))
+            log("Watch event observation enabled using the existing UART subscription.")
+        }
         val candidates = listOf(
             ProtocolSafety.BATTERY_SERVICE to ProtocolSafety.BATTERY_LEVEL,
             ProtocolSafety.VENDOR_UART_SERVICE to ProtocolSafety.VENDOR_UART_NOTIFY
@@ -577,7 +613,9 @@ internal class WatchBleClient(
             val descriptor = ch.getDescriptor(UUID.fromString(ProtocolSafety.CCCD)) ?: continue
             subscriptions.addLast(SubscribeOp(ch, descriptor, captureEvents = true))
         }
-        if (subscriptions.isEmpty()) log("This connection exposes no approved watch notification channels.")
+        if (subscriptions.isEmpty()) {
+            if (!state.listening) log("This connection exposes no approved watch notification channels.")
+        }
         else {
             log("Enabling temporary CCCD subscriptions on " + subscriptions.size + " known watch channels.")
             subscribeNext()
@@ -1405,6 +1443,7 @@ internal class WatchBleClient(
         activeSubscription = null
         val old = gatt
         gatt = null
+        currentTargetAddress = null
         if (old != null) {
             try { old.disconnect() } catch (_: Exception) {}
             try { old.close() } catch (_: Exception) {}

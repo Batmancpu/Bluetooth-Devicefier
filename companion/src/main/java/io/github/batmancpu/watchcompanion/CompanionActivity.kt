@@ -73,6 +73,7 @@ class CompanionActivity : ComponentActivity() {
     private var appearance by mutableStateOf(PhoneAppearance.SYSTEM)
     private var reducedMotion by mutableStateOf(false)
     private var opticalGlass by mutableStateOf(true)
+    private var autoConnectOnLaunch by mutableStateOf(true)
     private val appearancePrefs by lazy { getSharedPreferences("brrwatch_phone_appearance", MODE_PRIVATE) }
 
     private fun setPhoneAppearance(value: PhoneAppearance) {
@@ -149,7 +150,12 @@ class CompanionActivity : ComponentActivity() {
         } ?: PhoneAppearance.SYSTEM
         reducedMotion = appearancePrefs.getBoolean("reduced_motion", false)
         opticalGlass = appearancePrefs.getBoolean("optical_glass", true)
+        autoConnectOnLaunch = appearancePrefs.getBoolean("auto_connect_on_launch", true)
         setContent { BRLiquidTheme(appearance, reducedMotion) { CompanionScreen() } }
+        if (autoConnectOnLaunch && savedInstanceState == null) withPermissions {
+            if (bluetoothOn()) client.scan(autoConnect = true)
+            else note("Bluetooth is off. Enable it and scan for your watch.")
+        }
     }
     private fun permissionList(): Array<String> =
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
@@ -464,6 +470,17 @@ class CompanionActivity : ComponentActivity() {
         Text("Only the observed T700 watch is selectable. Earbuds are ignored; no guessed commands or sensitive phone permissions are used.")
         Section("Connect") {
             Text(if (bluetoothOn()) "Phone Bluetooth: ON" else "Phone Bluetooth: OFF")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Connect automatically on app launch", fontWeight = FontWeight.SemiBold)
+                    Text("Recognized watch only. No background retries.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = autoConnectOnLaunch, onCheckedChange = {
+                    autoConnectOnLaunch = it
+                    appearancePrefs.edit().putBoolean("auto_connect_on_launch", it).apply()
+                    if (!it && watch.connection == "Disconnected") client.stopScan()
+                })
+            }
             GlassActionButton(onClick = { startScan() }) { Text("Scan for T700 Pro Max") }
             if (targets.isEmpty()) Text("No T700 results yet.")
             targets.forEach { target ->
@@ -488,11 +505,11 @@ class CompanionActivity : ComponentActivity() {
                 phoneClock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date())
             }) { Text("Read phone clock") }
             Text("Phone time: " + phoneClock)
-            Text("Manual sync is a one-shot action with no retry. Automatic sync is optional and off by default.")
+            Text("Manual sync is a one-shot action with no retry. Automatic sync is enabled by default for new preferences.")
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Set time automatically after identity check", fontWeight = FontWeight.SemiBold)
-                    Text("Off by default. Enabling syncs now if connected, then once on later connections. No retry; disable any time.",
+                    Text("Enabling syncs now if connected, then once on later connections after exact identity verification. No retry; disable any time.",
                         style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked = watch.autoTimeSyncEnabled,
@@ -617,6 +634,8 @@ class CompanionActivity : ComponentActivity() {
                     Text("T700 Pro Max companion")
                     Text("Android-only interface. No firmware update, face upload or new watch commands.")
                     Text("Local data and offline operation.", style = MaterialTheme.typography.bodySmall)
+                    Text("Music audio routing is controlled by Android. In Bluetooth settings, select the watch and disable Media audio if available; keep earbuds connected. Playback control may depend on the watch profile.")
+                    GlassOutlineButton(onClick = { startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }) { Text("Open Bluetooth settings") }
                 }
             }
             else -> {
