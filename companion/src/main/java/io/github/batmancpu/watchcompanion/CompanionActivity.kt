@@ -267,6 +267,10 @@ class CompanionActivity : ComponentActivity() {
             .put("do_not_disturb_read_pending", state.disturbReadPending)
             .put("do_not_disturb_read_result", state.disturbReadResult)
             .put("do_not_disturb_values_included", false)
+            .put("sedentary_reminder_read_attempted", state.sedentaryReadAttempted)
+            .put("sedentary_reminder_read_pending", state.sedentaryReadPending)
+            .put("sedentary_reminder_read_result", state.sedentaryReadResult)
+            .put("sedentary_reminder_values_included", false)
             .put("bluetooth_address_included", false)
         val received = JSONArray()
         packets.forEach { p ->
@@ -510,6 +514,26 @@ class CompanionActivity : ComponentActivity() {
                 val start = String.format(Locale.ROOT, "%02d:%02d", schedule.startMinute / 60, schedule.startMinute % 60)
                 val end = String.format(Locale.ROOT, "%02d:%02d", schedule.endMinute / 60, schedule.endMinute % 60)
                 Text("Do Not Disturb: ${if (schedule.enabled) "On" else "Off"} · $start–$end")
+                Text("Held only in memory for this connection; values are omitted from diagnostics.")
+            }
+        }
+        Section("Sedentary reminder · read only") {
+            Text("Read the watch's existing reminder settings. This app will not enable, disable, or change them.")
+            Button(enabled = connected && watch.listening && watch.uartListening &&
+                watch.info["Manufacturer"] == "LY716" && watch.info["Firmware"] == "V09708" &&
+                watch.info["Hardware"] == "01" && watch.info["Model"] == "MI RC" &&
+                !watch.sedentaryReadPending && !watch.sedentaryReadAttempted &&
+                !watch.disturbReadPending && !watch.wakeReadPending && !watch.alarmReadPending &&
+                !watch.activityReadPending && !watch.timePending && !watch.dialPending,
+                onClick = { client.requestSedentaryReminder() }) {
+                Text("Read reminder settings once")
+            }
+            Text(watch.sedentaryReadResult)
+            Text("One read per connection; no retry. Compare the reply with the watch before treating it as verified.")
+            watch.sedentaryReminder?.let { reminder ->
+                Text("Reminder: ${if (reminder.enabled) "On" else "Off"} · nap/siesta: ${if (reminder.siestaEnabled) "On" else "Off"}")
+                Text("Window: ${String.format(Locale.ROOT, "%02d:00–%02d:00", reminder.startHour, reminder.endHour)} · interval field ${reminder.intervalValue} (unit unverified)")
+                Text("Repeat mask raw value: 0x${reminder.repeatMaskRaw.toString(16).padStart(2, '0')} (not interpreted)")
                 Text("Held only in memory for this connection; values are omitted from diagnostics.")
             }
         }
