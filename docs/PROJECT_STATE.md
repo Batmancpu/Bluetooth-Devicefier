@@ -11,6 +11,7 @@
 **Certificate SHA-256:** `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153`
 **Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.3
 **Current feature status:** read-only raise-to-wake schedule query is CI-verified; response comparison on physical V09708 pending.
+**Current release candidate:** v0.4.4 / versionCode 9; signed release workflow and publication pending.
 
 ## Current authoritative objective — 2026-12-05
 
