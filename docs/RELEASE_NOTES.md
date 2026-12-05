@@ -1,9 +1,11 @@
-# T700 Companion v0.4.5
+# T700 Companion / brrWatch v0.4.6 — Android-only visual milestone
 
-Adds a one-tap, read-only query for the watch's Do Not Disturb enabled state and schedule. The exact request and response fields were traced to HiWatch Pro and offline-tested, but this T700's response has not been observed. Compare the result with the watch before treating it as supported. The app does not toggle or change DND.
+This update changes the Android companion presentation only. It introduces the BR Liquid theme, spring-driven floating navigation, four destinations (Watch, Health, Customize, Settings), a reusable T700 Pro Max illustration, battery and activity cards, searchable settings, persistent phone appearance and reduced-motion preferences, and six original offline wallpaper presets with the existing crop/PNG export path.
 
-The app also retains one-shot, read-only daily activity, alarm-list and raise-to-wake queries. These are CI-tested candidates and their target responses/values still need comparison with the watch. Alarm repeat codes remain uninterpreted. Alarm creation, editing, enabling, disabling and deletion are unavailable.
+Android 12+ can sample and blur the phone navigation backdrop. Android 13+ adds bounded lens distortion with blur fallback. The appearance screen has an opt-out; older devices use lightweight glass. Exact visual parity with brrMusic, photo-matched watch geometry and physical ColorOS rendering/performance verification remain pending.
 
-The alarm decoder rejects impossible calendar dates. Existing features include owner-reported working manual time sync, interactive 240×286 wallpaper crop preview, local PNG export, temporary app icon and one-tap privacy-aware diagnostics. The image is not packaged or sent as a watch face: model font/template and complete physical transfer evidence are still missing.
+**Watch safety:** No new BLE commands, settings writes, subscriptions, permissions, firmware operations, watch-side UI or watch-face transfer. The BLE client, protocol codecs, safety gates and crop/export engine are byte-identical to the pre-overhaul baseline. Existing intentional operations retain their previous gates. Candidate health and settings data are not represented as verified measurements. Wallpaper selection and export are phone-local; watch upload remains disabled.
 
-No ads, analytics, telemetry, Internet permission, notification listener, firmware/OTA/DFU, reset or destructive watch commands were added. This APK keeps the existing application ID and permanent signing certificate. Update through Obtainium from the GitHub Release. If upgrading from a differently signed debug APK, uninstall it first; this removes local app data.
+The release includes previously CI-tested sedentary reminder and automatic heart monitoring configuration read-only queries already present before the UI overhaul. These queries remain physically unverified and do not change device settings or start measurements. No other device capability was added in the UI work.
+
+The existing application ID and permanent signing identity are retained. Obtainium can install this as an in-place update over the original signed release. No ads, analytics, Internet or sensitive phone permissions were added. This is an Android UI milestone, not a complete physical-device acceptance report.

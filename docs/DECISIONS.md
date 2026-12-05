@@ -164,3 +164,7 @@ Use Compose local graphics layers and API 31+ blur with a phone-local opt-out an
 
 ## 2026-12-05 — Bounded native phone lens
 Cache the optical effect and keep Android 13+ shader displacement isolated to the navigation backdrop. Fall back to blur if shader setup fails; do not alter foreground touch geometry or device code.
+
+
+## 2026-12-05 — Android UI milestone release
+Publish v0.4.6 only via existing permanent-signing workflow; keep the Android-only restriction and report physical validation separately.
