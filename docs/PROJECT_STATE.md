@@ -4,14 +4,13 @@
 **Repository:** Batmancpu/brrWatch (previous URL `Bluetooth-Devicefier` redirects)
 **Primary branch:** main  
 **Active application:** T700 Companion
-**Latest verified release:** v0.4.3 (versionCode 8), permanent signed GitHub Release
-**Latest verified release source:** `26ede901298da229567842db6013d9694ad33942` (debug run `47484282793`; signed release run `47484282800`; 63 annotated tests)
-**Latest CI-verified source:** `0aafce9f9ddda8b2765f454f79be3f119df2c04f` (Actions run `47485538781` SUCCESS; 73 annotated tests)
-**APK:** 6,551,862 bytes; SHA-256 `5570aeec6cd4c95a6adc145772c58d1d41f21a216048c6f1917bc2aa3468aa2f`
+**Latest verified release:** v0.4.4 (versionCode 9), permanent signed GitHub Release
+**Latest verified release source:** `dbd262e4073a85fcaf59385e8d77784f539d5e3b` (debug run `47486267200`; signed release run `47486267223`; 73 annotated tests)
+**APK:** 6,568,246 bytes; SHA-256 `56f45495bf6a7d93dee94d557f49fd939fe74090460a64cabcee06ae896b7a2d`
 **Certificate SHA-256:** `d0a899f5b7e0cc246f1fdb50112b1e1e2e34a28ac5a032b68323e555b25e1153`
-**Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.3
+**Release:** https://github.com/Batmancpu/brrWatch/releases/tag/v0.4.4
 **Current feature status:** read-only raise-to-wake schedule query is CI-verified; response comparison on physical V09708 pending.
-**Current release candidate:** v0.4.4 / versionCode 9; signed release workflow and publication pending.
+**Release validation:** debug and signed workflows passed; certificate, package/version, signature, ZIP alignment, permissions and published checksum verified. Release is public and Obtainium-ready; no physical watch setting response has been verified by this agent.
 
 ## Current authoritative objective — 2026-12-05
 
